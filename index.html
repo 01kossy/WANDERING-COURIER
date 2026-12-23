@@ -33,7 +33,60 @@ small{display:block;text-align:center;opacity:.7;margin-top:10px;font-size:12px}
 <div id="ov"><div id="pn"></div></div>
 <script>
 const W=36,H=27,V=11,$=i=>document.getElementById(i),R=n=>Math.floor(Math.random()*n),cv=$('c'),cx=cv.getContext('2d');
-const MT=[{n:'ネズミ',e:'🐀',hp:5,a:2,x:2,lo:1,hi:2},{n:'コウモリ',e:'🦇',hp:4,a:3,x:3,lo:1,hi:3},{n:'たぬき',e:'🦝',hp:9,a:3,x:5,lo:1,hi:3},{n:'からかさ',e:'🌂',hp:12,a:6,x:8,lo:2,hi:3},{n:'赤鬼',e:'👹',hp:22,a:9,x:16,lo:3,hi:3}];
+const MT=[
+ {id:'slime',n:'スライム',hp:5,a:2,x:2,lo:1,hi:3,role:'基本型'},
+ {id:'bat',n:'コウモリ',hp:4,a:3,x:3,lo:1,hi:3,role:'素早い飛行型'},
+ {id:'goblin',n:'ゴブリン',hp:9,a:3,x:5,lo:1,hi:3,role:'標準型'},
+ {id:'bandit',n:'山賊',hp:13,a:5,x:8,lo:1,hi:3,role:'力自慢の荒くれ者'},
+ {id:'oni',n:'鬼',hp:22,a:9,x:16,lo:2,hi:3,role:'強敵'}
+];
+
+/* シンプルなトップダウン・ピクセルスプライト。記号ごとに色を割り当てる。 */
+const MP={
+ '.':null,
+ 'K':'#20202a','W':'#f0e5ce','B':'#3b9fd0','b':'#176b9b','C':'#8ee6ee',
+ 'P':'#674080','p':'#a66bc0','R':'#e94c54','G':'#69a943','g':'#39752f',
+ 'T':'#7b4b2b','t':'#b47a43','S':'#d8b78a','s':'#704b31',
+ 'O':'#c94735','o':'#8f2d29','Y':'#f2c84b','y':'#9c7a2c',
+ 'A':'#aaaeb8','a':'#656b78','D':'#d7d7d7'
+};
+const MS={
+ slime:[
+ '....CCCC....','...CBBBB C..'.replaceAll(' ',''),'..CBBBBBBC..','.CBBBBBBBBBC',
+ '.BBBBBBBBBB.','.BBKBBBBKBB.','.BBBBBBBBBB.','.BBBBBBBBBB.',
+ '..BBBBBBBB..','...BBBBBB...','....BBBB....','............'
+ ],
+ bat:[
+ '....P..P....','...PPPPPP...','..PPPPPPPP..','.PPPPPPPPPP.',
+ 'PPPPPKPPPPPP','PPPRPPPP RPP'.replaceAll(' ',''),'PPPPPPPPPPPP',
+ '.PPPPPPPPPP.','..PPPPPPPP..','...PP..PP...','....P..P....','............'
+ ],
+ goblin:[
+ '....GGGG....','...GGGGGG...','..GGGGGGGG..','.GGGGGGGGGG.',
+ '.GGWGGGGWGG.','.GGGGK KGGGG'.replaceAll(' ',''),'..GGGGGGGG..',
+ '...TTTTTT...','..TTTTTTTT..','.TTT..TTT....','.TT....TT....','............'
+ ],
+ bandit:[
+ '...TTTTTT....','..TTTTTTTT...','.TTTTTTTTTT..','.TWWTTTTWWT..',
+ '.TTTTKKTTTT..','..TTSSSSSS...','..TSSSSSST...','.TTTTTTTTTT..',
+ '.TTTTTTTTTT..','..TTT..TTT...','..TTT..TTT...','............'
+ ],
+ oni:[
+ '...OOO..OOO...','..OOOOOOOOOO..','.OOOOOOOOOOOO.','.OOYOOOOOOYOO.',
+ '.OOOOOOOOOOOO.','..OOOKKKKOOO...','..OOOYYYYOOO...','...OOOOOOOO....',
+ '..OOOOOOOOOO...','.OOO..OO..OOO..','.OOO..OO..OOO..','....AA..AA.....'
+ ]
+};
+function drawMonster(o,x,y){
+ const rows=MS[o.t.id]||MS.goblin,step=T/16,offset=(turn%2)*0.25;
+ for(let yy=0;yy<rows.length;yy++)for(let xx=0;xx<rows[yy].length;xx++){
+  const ch=rows[yy][xx],col=MP[ch];if(!col)continue;
+  let py=y+step*(yy+2),px=x+step*(xx+2);
+  if((yy===9||yy===10)&&turn%2)py+=offset*step;
+  cx.fillStyle=col;cx.fillRect(Math.round(px),Math.round(py),Math.ceil(step),Math.ceil(step));
+ }
+}
+
 const IT={herb:{n:'薬草',e:'🌿'},rice:{n:'おにぎり',e:'🍙'},scr:{n:'祓いの巻物',e:'📜'},tt:{n:'旅の短刀',e:'🗡️',a:3},bk:{n:'木刀',e:'🗡️',a:4},ik:{n:'鉄の刀',e:'🗡️',a:6},mk:{n:'業物',e:'🗡️',a:9},nn:{n:'布の盾',e:'🛡️',d:1},ws:{n:'木の盾',e:'🛡️',d:2},ls:{n:'革の盾',e:'🛡️',d:3},ts:{n:'鉄の盾',e:'🛡️',d:5}},EQ=[['bk','ws'],['ik','ls'],['mk','ts']],FC=['#6f7a62','#7d6f5c','#5e6b7d'];
 let T,m,rid,seen,vis,rooms,P,st,mons,items,inv,turn,over,log,fl;
 const grid=v=>Array.from({length:H},()=>Array(W).fill(v));
@@ -128,7 +181,7 @@ function draw(){
   if(x==st.x&&y==st.y)g('▼','#e0b84a');
   const it=items.find(o=>o.x==x&&o.y==y);if(it)g(IT[it.k].e);
   if(!vis[y][x]){cx.fillStyle='rgba(0,0,0,.5)';cx.fillRect(px,py,T-1,T-1)}
-  else{const o=monAt(x,y);if(o)g(o.t.e)}
+  else{const o=monAt(x,y);if(o)drawMonster(o,px,py)}
  }
  hero(h*T,h*T)}
 function hero(x,y){const u=T/10,f=(c,a,b,w,h)=>{cx.fillStyle=c;cx.fillRect(x+a*u,y+b*u,w*u,h*u)};
