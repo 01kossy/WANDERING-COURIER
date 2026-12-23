@@ -24,6 +24,13 @@ button{font:inherit;color:var(--fg);background:var(--pn);border:0;border-radius:
 #eq{font-size:13px;padding:0 4px 6px;opacity:.85}
 #pn button{display:block;width:100%;height:46px;font-size:16px;margin-top:8px}
 small{display:block;text-align:center;opacity:.7;margin-top:10px;font-size:12px}
+#hud,#eq{min-height:1.5em}
+/* 縦が短い画面ではボタンを少し小さくし、横向きでは盤面と操作を左右に並べる */
+@media(max-height:700px){#pad{grid-template-columns:repeat(3,54px)}#pad button{height:48px}}
+@media(orientation:landscape) and (max-height:500px){
+ body{max-width:none;display:grid;grid-template-columns:auto minmax(0,340px);grid-template-rows:auto auto auto auto 1fr;column-gap:16px;justify-content:center}
+ #c{grid-column:1;grid-row:1/6}#hud,#eq,#lg,#ctl,body>small{grid-column:2}
+}
 </style>
 </head>
 <body>
@@ -52,36 +59,36 @@ const MP={
 };
 const MS={
  slime:[
- '....CCCC....','...CBBBB C..'.replaceAll(' ',''),'..CBBBBBBC..','.CBBBBBBBBBC',
+ '....CCCC....','...CBBBBC...','..CBBBBBBC..','.CBBBBBBBBC.',
  '.BBBBBBBBBB.','.BBKBBBBKBB.','.BBBBBBBBBB.','.BBBBBBBBBB.',
  '..BBBBBBBB..','...BBBBBB...','....BBBB....','............'
  ],
  bat:[
  '....P..P....','...PPPPPP...','..PPPPPPPP..','.PPPPPPPPPP.',
- 'PPPPPKPPPPPP','PPPRPPPP RPP'.replaceAll(' ',''),'PPPPPPPPPPPP',
+ 'PPPPPKKPPPPP','PPPRPPPPRPPP','PPPPPPPPPPPP',
  '.PPPPPPPPPP.','..PPPPPPPP..','...PP..PP...','....P..P....','............'
  ],
  goblin:[
  '....GGGG....','...GGGGGG...','..GGGGGGGG..','.GGGGGGGGGG.',
- '.GGWGGGGWGG.','.GGGGK KGGGG'.replaceAll(' ',''),'..GGGGGGGG..',
- '...TTTTTT...','..TTTTTTTT..','.TTT..TTT....','.TT....TT....','............'
+ '.GGWGGGGWGG.','.GGGGKKGGGG.','..GGGGGGGG..',
+ '...TTTTTT...','..TTTTTTTT..','..TTT..TTT..','..TT....TT..','............'
  ],
  bandit:[
- '...TTTTTT....','..TTTTTTTT...','.TTTTTTTTTT..','.TWWTTTTWWT..',
- '.TTTTKKTTTT..','..TTSSSSSS...','..TSSSSSST...','.TTTTTTTTTT..',
- '.TTTTTTTTTT..','..TTT..TTT...','..TTT..TTT...','............'
+ '...TTTTTT...','..TTTTTTTT..','.TTTTTTTTTT.','.TWWTTTTWWT.',
+ '.TTTTKKTTTT.','..TSSSSSST..','..TSSSSSST..','.TTTTTTTTTT.',
+ '.TTTTTTTTTT.','..TTT..TTT..','..TTT..TTT..','............'
  ],
  oni:[
  '...OOO..OOO...','..OOOOOOOOOO..','.OOOOOOOOOOOO.','.OOYOOOOOOYOO.',
- '.OOOOOOOOOOOO.','..OOOKKKKOOO...','..OOOYYYYOOO...','...OOOOOOOO....',
- '..OOOOOOOOOO...','.OOO..OO..OOO..','.OOO..OO..OOO..','....AA..AA.....'
+ '.OOOOOOOOOOOO.','..OOOKKKKOOO..','..OOOYYYYOOO..','...OOOOOOOO...',
+ '..OOOOOOOOOO..','.OOO..OO..OOO.','.OOO..OO..OOO.','....AA..AA....'
  ]
 };
 function drawMonster(o,x,y){
  const rows=MS[o.t.id]||MS.goblin,step=T/16,offset=(turn%2)*0.25;
  for(let yy=0;yy<rows.length;yy++)for(let xx=0;xx<rows[yy].length;xx++){
   const ch=rows[yy][xx],col=MP[ch];if(!col)continue;
-  let py=y+step*(yy+2),px=x+step*(xx+2);
+  let py=y+step*(yy+2),px=x+step*(xx+(16-rows[yy].length)/2);
   if((yy===9||yy===10)&&turn%2)py+=offset*step;
   cx.fillStyle=col;cx.fillRect(Math.round(px),Math.round(py),Math.ceil(step),Math.ceil(step));
  }
@@ -187,7 +194,11 @@ function draw(){
 function hero(x,y){const u=T/10,f=(c,a,b,w,h)=>{cx.fillStyle=c;cx.fillRect(x+a*u,y+b*u,w*u,h*u)};
  f('#8b5a2b',6.4,4.8,1.8,2.4);f('#3d73b0',2.8,5.2,3.6,3.2);f('#f0d2b0',3.8,3.8,2,1.6);f('#2a1d12',3.2,8.4,1.2,1);f('#2a1d12',4.8,8.4,1.2,1);
  cx.fillStyle='#d9b45a';cx.beginPath();cx.moveTo(x+1.8*u,y+4*u);cx.lineTo(x+4.8*u,y+.8*u);cx.lineTo(x+7.8*u,y+4*u);cx.fill()}
-function fit(){T=Math.floor(Math.min(innerWidth-16,464)/V);const s=T*V,r=devicePixelRatio||1;
+/* 方向ボタンの下端まで画面に収まるように、残りの高さから盤面の大きさを決める */
+function fit(){
+ const side=matchMedia('(orientation:landscape) and (max-height:500px)').matches,q=getComputedStyle(document.documentElement),pt=parseFloat(q.paddingTop),pb=parseFloat(q.paddingBottom);
+ const used=side?pt+8:$('ctl').getBoundingClientRect().bottom-$('hud').getBoundingClientRect().top+pt+8-cv.getBoundingClientRect().height;
+ T=Math.max(16,Math.floor(Math.min(innerWidth-16-(side?356:0),464,innerHeight-used-pb-8)/V));const s=T*V,r=devicePixelRatio||1;
  cv.width=cv.height=s*r;cv.style.width=cv.style.height=s+'px';cx.setTransform(r,0,0,r,0,0)}
 function start(){log=[];inv=[];turn=0;over=0;fl=1;$('ov').style.display='none';gen();say('不思議なダンジョンに足を踏み入れた。');look();draw();ui()}
 [[-1,-1,'↖'],[0,-1,'↑'],[1,-1,'↗'],[-1,0,'←'],[0,0,'待'],[1,0,'→'],[-1,1,'↙'],[0,1,'↓'],[1,1,'↘']].forEach(([x,y,t])=>{
