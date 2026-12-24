@@ -122,6 +122,7 @@ const CFG={
   max:130,               // 同時に出る最大数
   hpGrowthPerMinute:0.25 // 敵の体力が1分ごとに増える割合
  },
+ maxGems:220,            // 地面に残る経験値の最大数（超えると画面外の一番遠いものから消える）
  healDrop:{chance:0.015, heal:20}, // おにぎりが落ちる確率と回復量
 
  // ---- 関所のボス ----
@@ -234,8 +235,9 @@ function strike(e,d){
  if(e.boss)return beat();
  G.kills++;puff(e.x,e.y,'#e8dcc0',5);
  if(Math.random()<CFG.healDrop.chance)gems.push({x:e.x+10,y:e.y,heal:1});
- if(gems.length>220){const g=gems.find(g=>!g.heal);if(g){g.v+=e.xp;return}}
  gems.push({x:e.x,y:e.y,v:e.xp});
+ // 地面に残る数が上限を超えたら、画面の外で一番遠い経験値から片付ける（倒した場所には必ず落とす）
+ if(gems.length>CFG.maxGems){let far=-1,m=hyp(VW,VH)**2;gems.forEach((g,i)=>{const d=(g.x-P.x)**2+(g.y-P.y)**2;if(!g.heal&&d>m){m=d;far=i}});if(far>=0)gems.splice(far,1)}
 }
 function beat(){G.fight=0;G.beaten=1;foes=[];B.st='dead';puff(B.x,B.y,'#e5b23c',40);say('関所を突破！ 目的地へ急げ',3)}
 function near(x,y,max,skip){let b=null,m=max*max;for(const e of targets()){if(skip&&skip.has(e))continue;const d=(e.x-x)**2+(e.y-y)**2;if(d<m){m=d;b=e}}return b}
@@ -365,7 +367,10 @@ function draw(){
 function scenery(){
  // 柵と門（道に対して直角）
  cx.save();const w=at(G.wall,0);cx.translate(w.x,w.y);cx.rotate(G.a);
- for(const s of[-1,1]){const n=Math.min(160,Math.ceil((hyp(P.x-w.x,P.y-w.y)+600)/34));if(hyp(P.x-w.x,P.y-w.y)>5000)break;cx.fillStyle='#7a5230';cx.fillRect(s>0?62:-62-n*34,-4,n*34,6);for(let i=0;i<n;i++){cx.fillStyle='#5a3718';cx.fillRect(s*(74+i*34)-5,-24,10,36)}}
+ // 柵は左右にどこまでも続くので、飛脚の近くに見える分だけ描く
+ const view=hyp(VW,VH),me=lateral(P);
+ if(Math.abs(along(P)-G.wall)<view)for(const s of[-1,1]){const c=me*s,i0=Math.max(0,Math.floor((c-view-74)/34)),i1=Math.ceil((c+view-74)/34);if(i1<=i0)continue;
+  const x0=62+i0*34,x1=62+i1*34;cx.fillStyle='#7a5230';cx.fillRect(s>0?x0:-x1,-4,x1-x0,6);cx.fillStyle='#5a3718';for(let i=i0;i<i1;i++)cx.fillRect(s*(74+i*34)-5,-24,10,36)}
  cx.fillStyle='#8f2d29';cx.fillRect(-66,-64,12,80);cx.fillRect(54,-64,12,80);cx.fillStyle='#27303f';cx.fillRect(-84,-78,168,16);cx.fillStyle='#8f2d29';cx.fillRect(-72,-52,144,8);
  cx.fillStyle='#f3ead6';cx.fillRect(-24,-66,48,22);cx.fillStyle='#1b2536';cx.font='700 16px serif';cx.textAlign='center';cx.fillText('関所',0,-49);
  if(!G.beaten){cx.fillStyle='#5a3718';cx.fillRect(-54,-42,108,56);cx.fillStyle='#3e2510';cx.fillRect(-2,-42,4,56);for(const y of[-30,-4])cx.fillRect(-54,y,108,4)}
