@@ -438,15 +438,35 @@ const hash=(x,y)=>{let h=x*374761393+y*668265263|0;h=(h^h>>>13)*1274126177|0;ret
 function sprite(k,x,y,size,hit,flip,bob=0){const s=SPR[k][hit>0?1:0],h=size*s.height/s.width;cx.fillStyle='rgba(20,30,20,.25)';cx.beginPath();cx.ellipse(x,y+h/2,size*.38,size*.12,0,0,TAU);cx.fill();
  cx.save();cx.translate(x,y+bob);if(flip)cx.scale(-1,1);cx.drawImage(s,-size/2,-h/2,size,h);cx.restore()}
 function hero(){
- const b=P.moving?Math.abs(Math.sin(P.walk))*-3:0,f=(c,x,y,w,h)=>{cx.fillStyle=c;cx.fillRect(x,y,w,h)};
- cx.fillStyle='rgba(20,30,20,.3)';cx.beginPath();cx.ellipse(P.x,P.y+17,12,4,0,0,TAU);cx.fill();
+ const bob=P.moving?Math.abs(Math.sin(P.walk))*-2:0,step=P.moving?Math.sin(P.walk)*2:0,g=P.cargo/CFG.cargo.max;
+ cx.fillStyle='rgba(20,30,20,.3)';cx.beginPath();cx.ellipse(P.x,P.y+17,13,4,0,0,TAU);cx.fill();
  if(P.inv>0&&Math.floor(P.inv*16)%2)return;
- const s=P.moving?Math.sin(P.walk)*3:0,g=P.cargo/CFG.cargo.max;
- cx.save();cx.translate(P.x,P.y+b);cx.scale(P.dir,1);
- f('#2a1d12',-6,12+s*.6,5,5);f('#2a1d12',2,12-s*.6,5,5);f('#3d73b0',-7,-1,14,14);f('#f0d2b0',-4,-8,9,7);
- f(g>.6?'#a8702f':g>.25?'#8a5a34':'#5c463a',-18,-6,12,14);f('#e8dcc0',-13,-6,2,14);f('#e8dcc0',-18,0,12,2);if(G.extra){f('#7a5a94',-17,-15,11,9);f('#e8dcc0',-13,-15,2,9)}
- if(g<.6)f('#2a1d12',-17,-4,4,3);if(g<.25)f('#2a1d12',-11,3,4,4);
- cx.fillStyle='#d9b45a';cx.beginPath();cx.moveTo(-13,-7);cx.lineTo(1,-20);cx.lineTo(15,-7);cx.fill();cx.restore();
+ const f=(color,x,y,w,h)=>{cx.fillStyle=color;cx.fillRect(x,y,w,h)};
+ cx.save();cx.translate(P.x,P.y+bob);cx.scale(P.dir,1);
+ // 荷物：耐久に応じて色がくすみ、追加依頼では上に小包を重ねる
+ f(g>.6?'#b9823e':g>.25?'#806044':'#51483e',-17,-8,12,17);f('#e8c477',-15,-7,8,2);f('#e8c477',-15,1,8,2);f('#68452b',-17,7,12,2);
+ if(g<.6)f('#332820',-16,-2,3,4);if(g<.25)f('#332820',-10,4,4,4);
+ if(G.extra){f('#80609a',-16,-17,10,9);f('#e8dcc0',-12,-17,2,9)}
+ // 共通の体・脚
+ f('#30252a',-7,11+step,6,6);f('#30252a',2,11-step,6,6);
+ f('#7b4b35',-7,15+step,7,3);f('#7b4b35',2,15-step,7,3);
+ if(PLAYER_STYLE==='female'){
+  // ⑧ 女性飛脚：茶色のポニーテール、白い袖、青い旅装
+  f('#6a3540',3,-22,8,12);f('#9b5b55',5,-20,5,8);f('#f4eee0',8,-22,3,3);
+  f('#f0d2b0',-5,-22,12,12);f('#6b3b45',-7,-26,15,8);f('#8e514d',-8,-23,5,9);f('#6b3b45',-4,-29,10,5);
+  f('#20202a',-3,-17,2,3);f('#20202a',3,-17,2,3);f('#e9a58a',0,-12,3,1);
+  f('#f0e5ce',-10,-8,5,13);f('#f0e5ce',7,-8,5,13);f('#496b9c',-7,-9,14,14);f('#2f466e',-7,1,14,4);
+  f('#d8c9ad',-7,5,14,3);f('#6a3540',-7,8,14,3);
+ }else{
+  // ⑦ 青年飛脚：黒紫の髪、白い羽織、赤い腰紐
+  f('#f0d2b0',-5,-22,12,12);f('#292633',-8,-27,16,9);f('#494052',-7,-30,12,5);f('#292633',-10,-24,5,10);f('#292633',4,-24,5,8);
+  f('#20202a',-3,-17,2,3);f('#20202a',3,-17,2,3);f('#e9a58a',0,-12,3,1);
+  f('#f0e5ce',-10,-9,5,15);f('#f0e5ce',7,-9,5,15);f('#b99b72',-7,-9,14,14);f('#66513e',-7,-4,14,4);
+  f('#c8434b',-8,5,16,4);f('#a8323b',-5,8,10,3);
+ }
+ // 腕と手
+ f(PLAYER_STYLE==='female'?'#f0e5ce':'#f0e5ce',-12,-5,4,10);f('#f0d2b0',-12,4,4,4);f('#f0e5ce',8,-5,4,10);f('#f0d2b0',8,4,4,4);
+ cx.restore();
 }
 function draw(){
  cx.setTransform(S*dpr,0,0,S*dpr,0,0);cx.imageSmoothingEnabled=false;cx.fillStyle='#8fae72';cx.fillRect(0,0,VW,VH);
@@ -553,7 +573,17 @@ function hud(){
 }
 function show(html){joy.on=joy.x=joy.y=0;for(const k in keys)keys[k]=0;$('pn').innerHTML=html;$('pn').scrollTop=0;$('ov').className='on'}
 const hide=()=>{$('ov').className=''};
-function title(){mode='title';$('hud').className='off';show(`<h1>飛脚サバイバー</h1><p>荷物を守って、${mmss(CFG.timeLimit)} 以内に届けよう</p><ul><li>画面をなぞって移動。攻撃は自動</li><li>道を外れるほど敵が増え、森や岩場には強敵が出る。その分、早く強くなれる</li><li>宿場町に寄ると、追加の依頼で報酬アップ</li><li>関所のボス（推奨Lv${CFG.boss.recommendedLevel}）を倒して隣町へ</li><li>被弾すると荷物も傷み、報酬が減る</li></ul><button class="main" id="go">出発する</button><button class="sub" id="snd">${soundLabel()}</button>`);soundButton();$('go').onclick=()=>{start();setTimeout(()=>snd('start'),60)}}
+let PLAYER_STYLE='male';
+try{PLAYER_STYLE=localStorage.getItem('courier-character')==='female'?'female':'male'}catch(_){}
+function title(){mode='title';$('hud').className='off';show(`<h1>飛脚サバイバー</h1><p>荷物を守って、${mmss(CFG.timeLimit)} 以内に届けよう</p>
+ <div style="display:flex;gap:8px;margin:12px 0">
+  <button class="sub" id="char7" style="flex:1;margin:0;min-height:44px">${PLAYER_STYLE==='male'?'● ':''}⑦ 青年</button>
+  <button class="sub" id="char8" style="flex:1;margin:0;min-height:44px">${PLAYER_STYLE==='female'?'● ':''}⑧ 女性</button>
+ </div>
+ <p style="margin:2px 0 8px;font-size:12px">主人公：${PLAYER_STYLE==='male'?'⑦ 青年の飛脚':'⑧ 女性飛脚'}（能力は同じ）</p>
+ <ul><li>画面をなぞって移動。攻撃は自動</li><li>道を外れるほど敵が増え、森や岩場には強敵が出る。その分、早く強くなれる</li><li>宿場町に寄ると、追加の依頼で報酬アップ</li><li>関所のボス（推奨Lv${CFG.boss.recommendedLevel}）を倒して隣町へ</li><li>被弾すると荷物も傷み、報酬が減る</li></ul><button class="main" id="go">出発する</button><button class="sub" id="snd">${soundLabel()}</button>`);
+ $('char7').onclick=()=>setCharacter('male');$('char8').onclick=()=>setCharacter('female');soundButton();$('go').onclick=()=>{start();setTimeout(()=>snd('start'),60)}}
+function setCharacter(style){if(style!=='male'&&style!=='female')return;PLAYER_STYLE=style;try{localStorage.setItem('courier-character',style)}catch(_){}title()}
 function start(){reset();mode='play';hide();$('hud').className='';say('経験値を集めて関所へ');hud()}
 function levelUp(){
  pend--;mode='level';const pool=Object.keys(UP).filter(k=>(up[k]||0)<MAXUP),pick=[];
