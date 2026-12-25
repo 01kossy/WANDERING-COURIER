@@ -46,6 +46,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #pn ul{margin:12px 0;padding:0 0 0 1.2em;text-align:left;font-size:14px;line-height:1.7}
 .main{display:block;width:100%;min-height:52px;margin-top:12px;border-radius:9px;background:var(--red);color:#fff;font-size:17px;font-weight:700}
 .sub{display:block;width:100%;min-height:46px;margin-top:8px;border-radius:9px;background:#dccfb2;font-size:15px}
+.who{display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 6px;font-size:13px;line-height:1.3;border:3px solid transparent}.who canvas{width:42px;height:54px;flex:none}.who[aria-pressed=true]{border-color:var(--red);background:#fff}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .card{display:grid;grid-template-columns:46px 1fr;gap:2px 12px;width:100%;min-height:74px;align-items:center;text-align:left;margin-top:10px;padding:10px 12px;border-radius:9px;background:#fffaf0;box-shadow:inset 0 0 0 2px #d8c8a4}
 .card:active{background:#f7e3b5}
@@ -342,6 +343,42 @@ const TINT={slime:'#8ee6ee',bat:'#a66bc0',goblin:'#69a943',bandit:'#b47a43',oni:
 const SIZE={slime:30,bat:28,goblin:34,bandit:38,oni:50,boss:96,yukinko:30,wolf:38,hyouki:52,yukionna:84},SPR={};
 for(const k in ART){const a=ART[k],mk=white=>{const c=document.createElement('canvas');c.width=a[0].length;c.height=a.length;const g=c.getContext('2d');a.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!='.'){g.fillStyle=white?'#fff':PAL[ch];g.fillRect(x,y,1,1)}}));return c};SPR[k]=[mk(0),mk(1)]}
 
+/* ---------- 主人公（1文字 = 1ドット。a〜v は pal の色、K は輪郭、1〜6 は荷物の色）。side は左向きで、右向きは反転 ----------
+   leg: 足の始まる行（前, 横, 後）/ split: 左右の足の境目の列（前, 後） */
+const HEROES={
+ male:{name:'青年の飛脚',leg:[30,28,29],split:[11,10],pal:'f7eadc f0ddcc fad0a4 e0c5b5 f5b687 cbab9e e2ae73 dc8558 a58b84 b27a52 d74c48 766570 976445 bb3b3c 605260 524554 693f33 721e27 3e3342 482a26 2e2634 201722',
+  front:'.......K...KKKK......./......KuKKKooooK....../......KloKlooosKKKK.../...KKKKoppossppoooK.../..KKoooppppssopppsKKK./.KsouspllpsssssooppoK./.KKKopllolpppolsppvKK./..KKoploplpppolpppsK../KKspsopulooupooousppK./KpssupsvpssvvssppvssKK/KKvvvsvvtssttKsssvvssK/.KKvvsvqjushghuuuKvKKK/..KvvsKKKvshKKKuuKvK../..KvKuKfKgKeKKdKvKvK../..KKKuKaucccuvaKvKKK../....KKKccccccccKKK..../.....KKKccecceKKK...../....KKjsKKKKKKsjKK..../...KbqqjvthhuKjqtdK.../..KKabvmKgbqgvmvaaKK../..KaaaKqKeqggKmvaaaK../..KaddKtvggggKqKbbaK../.KaaflKivmgjjvbKffaaK./KaaafppivKvvvKbspdaaaK/KaaabvflnrkrnKaiKaaaaK/KfKvfobuvvntvKlaKfvKfK/.KvhvaaKnKurkKvafKhKK./..KKdfKsuuvvnKvddfKK../....KKKssuKvKssKKK..../.....KuuvuKvsssuK...../.....KvvvKKKKKvvK...../....KKggmK..KjjgKK..../....KqqttK..KttqqK..../....KjjjtK..KtjmmK..../....KKKKK...KKKKKK....',
+  side:'.......KK..KKKK...../......KloKKlllK...../.....KlopllppuKK..../....KKlpppppppuuK.../...KKopsspppppooKKK./..KKlopsuppoooooooK./.KllooooplloplppuKK./KolpssllppoossssppK./KousssoppussssssspKK/KKKsuvsspvssvssssssK/..KsKKsssvvvvvvuuKKK/..KvKhKssvvvvvvuuK../..KvKgKKuKKKKvvuuuK./...KKcKcuKecKvvKKKK./....KcucKteeKvvK..../...KccccehKKvKKKK.../....KcceqKvKK4111K../.....KKKvmmtt52231K./......Kqqvvtv52222K./......KjvbboK52233K./.....KtufaafKvtttvK./.....KmKaaaaK63333K./...KvnvaaaaaiK4334K./...KktKaaaaadK544KK./...KKKKaaaaadKv66K../.....KKbKKKvfKKKKK../....KkvvKhjKKsK...../.....KKpsKKvssK...../.......KsssvKK....../.......KKvvvK......./........KghhKK....../.......KmttttK....../.......KmmqtKK....../.......KKKKKK.......',
+  back:'........KK........../.......KolKKKK....../...KKKKKpollKlK...../...KppooosopooKKK.../...KKplppssppposKKK./.KKKllpppppppppoooK./.KooopplpppppplppK../.KKpossspppppppspoKK/KKosssspppppppussspK/KpsuussssspppuuuuvKK/KKKvuuussusuusvuuKK./..KKuvvususvssvuuK../..KuuvvvvvsvvvvuuK../..KKKvvvvvvvvvvKKK../....KKKvvKvKvKvK..../......KKKKKKKKK...../....KK411111115KK.../...Kdt11111111ctdK../..KfaK333333333vbK../..KaaK333333333KaaK./..KaaK233355333KbaK./.KvbbKtttvqtttvKdauK/.KabbKtttvqttttKdaaK/.KaffK333333333KffaK/.KdffK333333333KfffK/..KqqK343333333KtqK./...KKKK5555555KKKK../....KusKKKKKKKvK..../.....KKuvuKuuuK...../.....KjuvKKKvvtK..../.....KggjK.KhgqK..../....KqtttK.KttqK..../....KqqttK.KqmqK..../.....KKKK...KKK.....'},
+ female:{name:'女性飛脚',leg:[27,27,27],split:[9,10],pal:'f2e4d5 facfa5 dacbc3 f5b68d c1adab ed9874 ae9084 9289a0 b97563 887a84 5f77ad 676586 4d629a 925552 56506a 7e474a 384370 653c43 513039 282945 391f2d 1f1522',
+  front:'..........KKKKK....../......KvvKKinnnK...../......KaaeaaspppK..../....KKKKKKjagvvpsK.../...KKinnnpsvuaavpK.../..KiinnnnnnnrvcKrvK../.KiinnpinnnnnnrKspK../KKiniisiiipiiiruKrpK./KinnnpvnnpunnnpuKrpnK/KnrnprnsprfuprpuKsrpK/KpursdduvrdduupvKsspK/KKurKKKddbKKKKrKKusK./.KKsKaKbbbbvaprfKusK./..KnKbsbbbbsadsfKKK../...KKbbbbbbbdfKK...../....KKbbbbbfKKK....../....KttKuuKKttKK...../...KahterfvqthaK...../..KKaaqqaucktaajK..../..KacjkktckkvcaaK..../.KeacKqqmqqqvoeahK.../.KhlqKvvuvvvvKjojK.../.KoltKrrggrrsKvtoK.../.KbfKKtttttqttKddK.../.KdfKqqmmmmmacKibK.../..KKKqqmmmmkuuqKK..../....KffvKKKvffK....../....KfdfK.KfffK....../....KbaeK.KbbaK....../....KttsK.KttsK....../...KKsssK.KsrrKK...../...KninrK.KrnnpK...../...KrrrsK.KrrrrK...../...KKKKK...KKKKK.....',
+  side:'..............KKKK......./..........KKvKiiipKK...../..........KaaKppniiuK..../.....KKKKKKceaaurnnnuK.../...KKiinnnpKKaevvpnnnK.../..KrinnnnnnnpKeaauppnKK../.KiinnnipnnnpsKeeurppnK../KviipiiniprppruKKupppniK./KinnsiinnnsprsuuKusppnnK./KnnsKpprnnurruuuKvurppnnK/KnpvffuuppvuuuuuKKvssprpK/.KpKbKKKpnvKuuuuK.KuurrpK/.KpKbgvaunsbvuuKK..KKsrsK/..KKbeuafrsdKuKK....KrrK./...KbbbbffvuvKKKK...KsK../....KbbdiKvKK4434KK.KKK../.....KKKKqqv441111K....../......KstvoK552222K....../.....KKocaacK52266K....../.....KhtcaacKu6s63K....../.....KmvjaaaK53322K....../.....KtveaaaeK3434K....../.....KgKhhhllK3455K....../.....KqKttqllK555K......./.....KmKbdfKKKKKK......../.....KmaKdivttK........../......KKKKKiKK.........../........KdddK............/.........KbavK.........../.........KstrK.........../.......KKKrrsK.........../.......KnirrsK.........../.......KrrrssK.........../.......KKKKKKK...........',
+  back:'......KKKKKKK....../.....KsiiivaaK...../.....KinnnreaK...../....KKiiinpKcKK..../...KinniinpKKprK.../..KKipnnnppKupiiK../.KsiipppnppKspnnnK./.KiippppppsKsrpppK./KinpppppppKusrprppK/KinprppppuKusspprpK/KnppnpprrKuusssssrK/KnpsnppKKvuuusuuuKK/KppKppsKvuuuuuuvuK./.KrKKpsKvuuuuuuKK../.KKK.KsuKuuuvvK..../..K..KKKvKvvKKK..../....KK12222221KK.../....KK12222222KaK../...KaK22222222KcaK./..KKaK52355526KeaK./..KacKsssssss6KeaaK/..KhjK25333342KohhK/..KltK22333342KtooK/..KbfK33433333K3fdK/..KufK53444455KKfuK/...KKvKKKKKKKKqKKK./.....KiutttttsKK.../.....KdffKKKfdK..../.....KabdK.KdaK..../.....KtttK.KttK..../.....KprsK.KspKK.../....KppssK.KsrsK.../....KrrssK.KssrK.../....KKKKKK.KKKKK...'}
+};
+// 荷物の色：無傷 / 傷あり / 壊れそう
+const PACK=[['#ecb96a','#d59a4e','#c68a49','#b0713d','#864e2f','#5c3221'],['#b99a6c','#a07d52','#94714c','#805b40','#623f30','#432a22'],['#7d7468','#6b6156','#625850','#544a45','#403734','#2c2523']];
+const HUNIT=1.32,VIEWS=['front','side','back'],HIMG={};
+let heroKey='male';try{if(localStorage.getItem('courier-character')=='female')heroKey='female'}catch(_){}
+// 絵を1枚つくる（dark は横歩きの奥の足に使う暗い版）
+function heroImg(k,view,dmg,dark){const id=k+view+dmg+(dark?1:0);if(HIMG[id])return HIMG[id];const H=HEROES[k],pal=H.pal.split(' '),R=H[VIEWS[view]].split('/'),c=document.createElement('canvas');c.width=Math.max(...R.map(l=>l.length));c.height=R.length;const g=c.getContext('2d');let x0=99,x1=0,y0=99,y1=0;
+ R.forEach((l,y)=>[...l].forEach((q,x)=>{if(q=='.')return;const n=+q;if(n){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}g.fillStyle=q=='K'?'#000':n?PACK[dmg][n-1]:'#'+pal[q.charCodeAt(0)-97];g.fillRect(x,y,1,1)}));
+ // ひび割れ
+ if(x1)for(const[x,y,d]of[[.3,0,1],[.3,.14,1],[.45,.26,1],[.45,.4,1],[.6,.52,1],[.85,.1,2],[.7,.2,2],[.15,.62,2],[.3,.74,2],[.3,.88,2],[.8,.8,2],[.7,.92,2]])if(dmg>=d){g.fillStyle='#17100c';g.fillRect(x0+Math.round(x*(x1-x0)),y0+Math.round(y*(y1-y0)),1,1)}
+ if(dark){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(12,14,30,.45)';g.fillRect(0,0,c.width,c.height)}
+ c.pack=[x0,y0,x1,y1];return HIMG[id]=c}
+// 主人公を描く：g の原点が足元。face 0:前 1:右 2:左 3:後、walk は歩きの位相（止まっているときは0）
+function drawHero(g,k,face,walk,dmg,extra){const view=face==0?0:face==3?2:1,H=HEROES[k],c=heroImg(k,view,dmg),w=c.width,h=c.height,L=H.leg[view],s=Math.sin(walk),up=walk?-Math.abs(Math.cos(walk)):0;
+ const part=(i,x,y,a,b,dx,dy)=>g.drawImage(i,x,y,a,b,x-10+dx,y-h+dy,a,b);
+ // 追加の荷物（紫の風呂敷）
+ const bundle=(x,y)=>{const f=(q,a,b,e,d)=>{g.fillStyle=q;g.fillRect(x+a,y-h+up+b,e,d)};f('#000',-1,0,9,6);f('#000',0,-1,7,8);f('#80609a',0,0,7,6);f('#a184ba',0,0,7,2);f('#5d4275',0,5,7,1);f('#e8dcc0',3,0,1,6);f('#e8dcc0',2,-1,3,1)};
+ g.save();if(face==1)g.scale(-1,1);
+ if(extra&&!view)bundle(k=='male'?6:3,20);
+ if(view==1){part(c,0,L-1,w,1,0,0);if(walk)part(heroImg(k,view,dmg,1),0,L,w,h-L,-s*3,0);part(c,0,L,w,h-L,walk?s*3:0,0)}
+ else{const m=H.split[view?1:0];part(c,0,L-1,m,h-L+1,0,-Math.max(0,s)*2.5);part(c,m,L-1,w-m,h-L+1,0,-Math.max(0,-s)*2.5)}
+ part(c,0,0,w,L,0,up);
+ if(extra&&view)bundle(view==1?c.pack[0]-9:-3.5,c.pack[3]-3);
+ g.restore()}
+
 /* ---------- ステージの色合い ---------- */
 const LOOK={
  green:{ground:'#8fae72',tuft:'#7a9b5e',stone:['#9aa08e','#b4b9a8'],tree:['#6b4a2e','#4c7a45','#5d8d52'],wood:['#53381f','#2f5c38','#3d7046','#4c8453'],road:['#b79f6d','#cdb682'],zone:{forest:'#668f55',rock:'#a59c86',town:'#c9b48a'},map:{ground:'#8fae72',road:'#e6d3a0',forest:'#3d7046',rock:'#7d7463',town:'#e8c878'},bullet:['#8f2d29','#ffb84a'],npc:'#a8432f'},
@@ -354,7 +391,7 @@ const need=l=>Math.round((CFG.xp.base+l*CFG.xp.linear+l*l*CFG.xp.square)*(1+CFG.
 function reset(){
  const a=rnd(-1,1)*CFG.roadAngle*Math.PI/180,ux=Math.sin(a),uy=-Math.cos(a),D=CFG.gateDistance;
  G={t:CFG.timeLimit,el:0,a,ux,uy,wall:D+CFG.boss.arenaRadius,goal:D+CFG.boss.arenaRadius+CFG.goalDistance,sp:0,shake:0,flash:0,white:0,stop:0,slow:0,fight:0,beaten:0,passed:0,msg:'',msgT:0,kills:0};
- P={x:0,y:0,hp:CFG.player.hp,mhp:CFG.player.hp,cargo:CFG.cargo.max,lv:1,xp:0,inv:0,dir:1,walk:0,moving:0,vx:0,vy:0,cd:0,bcd:1,sm:0,spin:0};
+ P={x:0,y:0,hp:CFG.player.hp,mhp:CFG.player.hp,cargo:CFG.cargo.max,lv:1,xp:0,inv:0,dir:1,walk:0,moving:0,face:0,vx:0,vy:0,cd:0,bcd:1,sm:0,spin:0};
  G.places=makePlaces();G.town=G.places.find(z=>z.type=='town');G.extra=0;G.asked=0;G.zone='road';G.zoneT=0;MAP.key='';
  up={shuriken:1};E=[];gems=[];shots=[];foes=[];bombs=[];fx=[];pend=0;ended=null;
  B={k:'boss',boss:1,spr:CFG.boss.sprite,marks:[],x:ux*D,y:uy*D,r:CFG.boss.radius,hp:CFG.boss.hp,mhp:CFG.boss.hp,st:'idle',t:0,n:0,hit:0,sc:0,dx:0,dy:1};
@@ -430,6 +467,8 @@ function update(dt){
  // 氷の上では、急に止まったり曲がったりできない
  const slip=CFG.terrain[G.zone].slip,ease=slip?Math.min(1,slip*dt):1;P.vx+=(ix*sp-P.vx)*ease;P.vy+=(iy*sp-P.vy)*ease;if(!slip){P.vx=ix*sp;P.vy=iy*sp}
  P.x+=P.vx*dt;P.y+=P.vy*dt;P.moving=ix||iy;if(P.moving)P.walk+=dt*10;if(Math.abs(ix)>.15)P.dir=ix<0?-1:1;
+ // 向き：斜めのときにちらつかないよう、今の向きを少し優先する
+ if(P.moving)P.face=Math.abs(ix)>Math.abs(iy)*(P.face==1||P.face==2?.8:1.25)?ix>0?1:2:iy>0?0:3;
  // 関所の柵：ボスを倒すと門のところだけ通れる
  const na=along(P),la=lateral(P);
  if((pa<G.wall)!=(na<G.wall)&&!(G.beaten&&Math.abs(la)<62)||Math.abs(na-G.wall)<12&&Math.abs(la)>=62){const q=at(G.wall+(pa<G.wall?-12:12),la);P.x=q.x;P.y=q.y}
@@ -519,15 +558,9 @@ const hash=(x,y)=>{let h=x*374761393+y*668265263|0;h=(h^h>>>13)*1274126177|0;ret
 function sprite(k,x,y,size,hit,flip,bob=0){const s=SPR[k][hit>0?1:0],h=size*s.height/s.width;cx.fillStyle='rgba(20,30,20,.25)';cx.beginPath();cx.ellipse(x,y+h/2,size*.38,size*.12,0,0,TAU);cx.fill();
  cx.save();cx.translate(x,y+bob);if(flip)cx.scale(-1,1);cx.drawImage(s,-size/2,-h/2,size,h);cx.restore()}
 function hero(){
- const b=P.moving?Math.abs(Math.sin(P.walk))*-3:0,f=(c,x,y,w,h)=>{cx.fillStyle=c;cx.fillRect(x,y,w,h)};
- cx.fillStyle='rgba(20,30,20,.3)';cx.beginPath();cx.ellipse(P.x,P.y+17,12,4,0,0,TAU);cx.fill();
+ cx.fillStyle='rgba(20,30,20,.3)';cx.beginPath();cx.ellipse(P.x,P.y+18,14,4.5,0,0,TAU);cx.fill();
  if(P.inv>0&&Math.floor(P.inv*16)%2)return;
- const s=P.moving?Math.sin(P.walk)*3:0,g=P.cargo/CFG.cargo.max;
- cx.save();cx.translate(P.x,P.y+b);cx.scale(P.dir,1);
- f('#2a1d12',-6,12+s*.6,5,5);f('#2a1d12',2,12-s*.6,5,5);f('#3d73b0',-7,-1,14,14);f('#f0d2b0',-4,-8,9,7);
- f(g>.6?'#a8702f':g>.25?'#8a5a34':'#5c463a',-18,-6,12,14);f('#e8dcc0',-13,-6,2,14);f('#e8dcc0',-18,0,12,2);if(G.extra){f('#7a5a94',-17,-15,11,9);f('#e8dcc0',-13,-15,2,9)}
- if(g<.6)f('#2a1d12',-17,-4,4,3);if(g<.25)f('#2a1d12',-11,3,4,4);
- cx.fillStyle='#d9b45a';cx.beginPath();cx.moveTo(-13,-7);cx.lineTo(1,-20);cx.lineTo(15,-7);cx.fill();cx.restore();
+ const g=P.cargo/CFG.cargo.max;cx.save();cx.translate(P.x,P.y+20);cx.scale(HUNIT,HUNIT);drawHero(cx,heroKey,P.face,P.moving?P.walk:0,g>.6?0:g>.25?1:2,G.extra);cx.restore()
 }
 function draw(){
  cx.setTransform(S*dpr,0,0,S*dpr,0,0);cx.imageSmoothingEnabled=false;const K=LOOK[CFG.look];cx.fillStyle=K.ground;cx.fillRect(0,0,VW,VH);
@@ -642,7 +675,8 @@ function show(html){joy.on=joy.x=joy.y=0;for(const k in keys)keys[k]=0;$('pn').i
 const hide=()=>{$('ov').className=''};
 const KAN='一二三四五六七八九';
 // ステージ選択
-function title(){mode='title';$('hud').className='off';show(`<h1>飛脚サバイバー</h1><p>運ぶ道を選ぼう</p>`+STAGES.map((t,i)=>`<button class="card" id="st${i}"><em style="--k:${['#5f8a3a','#4b8fc4','#a8432f','#7a5a94'][i%4]}">${KAN[i]}</em><b>${t.name}<small>ボス推奨 Lv${t.boss.recommendedLevel}</small></b><span>${t.note}</span></button>`).join('')+`<button class="sub" id="snd">${soundLabel()}</button>`);soundButton();STAGES.forEach((_,i)=>$('st'+i).onclick=()=>{snd('tap');brief(i)})}
+function title(){mode='title';$('hud').className='off';show(`<h1>飛脚サバイバー</h1><div class="two">${Object.keys(HEROES).map(k=>`<button class="sub who" id="who-${k}" aria-pressed="${k==heroKey}"><canvas width="84" height="108"></canvas><span>${HEROES[k].name}</span></button>`).join('')}</div><p>運ぶ道を選ぼう</p>`+STAGES.map((t,i)=>`<button class="card" id="st${i}"><em style="--k:${['#5f8a3a','#4b8fc4','#a8432f','#7a5a94'][i%4]}">${KAN[i]}</em><b>${t.name}<small>ボス推奨 Lv${t.boss.recommendedLevel}</small></b><span>${t.note}</span></button>`).join('')+`<button class="sub" id="snd">${soundLabel()}</button>`);soundButton();for(const k in HEROES){const b=$('who-'+k),g=b.firstChild.getContext('2d');g.imageSmoothingEnabled=false;g.translate(39,105);g.scale(3,3);drawHero(g,k,0,0,0,0);b.onclick=()=>{heroKey=k;try{localStorage.setItem('courier-character',k)}catch(_){}snd('tap');for(const q in HEROES)$('who-'+q).setAttribute('aria-pressed',q==k)}}
+ STAGES.forEach((_,i)=>$('st'+i).onclick=()=>{snd('tap');brief(i)})}
 // ステージの説明
 function brief(i){setStage(i);reset();mode='title';$('hud').className='off';show(`<h2>${CFG.name}</h2><p>荷物を守って、${mmss(CFG.timeLimit)} 以内に${CFG.goalName}へ届けよう<br>ボス推奨 Lv${CFG.boss.recommendedLevel}</p><ul>${CFG.guide.map(t=>`<li>${t}</li>`).join('')}</ul><button class="main" id="go">出発する</button><button class="sub" id="back">ステージ選択に戻る</button>`);$('back').onclick=()=>{snd('tap');title()};$('go').onclick=()=>{start();setTimeout(()=>snd('start'),60)}}
 function start(){reset();mode='play';hide();$('hud').className='';say('経験値を集めて関所へ');hud()}
