@@ -111,6 +111,10 @@ const COMMON={
   hpPerLevel:6,          // レベルが1上がるごとに増える最大体力
   damagePerLevel:0.1     // レベルが1上がるごとに増える攻撃力（0.1 = +10%）
  },
+ road:{                  // 街道の上にいる間の強化（ボス戦の間は効かない）
+  damage:0.1,            // 攻撃力（0.1 = +10%）
+  speed:0.08             // 移動の速さ（0.08 = +8%）
+ },
  cargo:{
   max:100,               // 荷物の耐久
   damageRate:0.4         // 体力が受けたダメージのうち、荷物にも入る割合
@@ -158,7 +162,7 @@ const COMMON={
 const STAGES=[
  {
   name:'はじめての街道', note:'まずはここから。稼ぎやすく、道も短い', look:'green', goalName:'隣町',
-  guide:['画面をなぞって移動。攻撃は自動','道を外れるほど敵が増え、森や岩場には強敵が出る。その分、早く強くなれる','宿場町に寄ると、追加の依頼で報酬アップ','関所のボスを倒して隣町へ','被弾すると荷物も傷み、報酬が減る'],
+  guide:['画面をなぞって移動。攻撃は自動','街道の上では、攻撃と足が少し上がる','道を外れるほど敵が増え、森や岩場には強敵が出る。その分、早く強くなれる','宿場町に寄ると、追加の依頼で報酬アップ','関所のボスを倒して隣町へ','被弾すると荷物も傷み、報酬が減る'],
   timeLimit:240,          // 制限時間（秒）
   gateDistance:2200,      // 出発地点から関所のボスまでの距離
 
@@ -214,9 +218,10 @@ const STAGES=[
  },
  {
   name:'雪の峠', note:'敵が手ごわく、稼ぎは控えめ。鍛える場所選びが大事', look:'snow', goalName:'峠の村',
-  guide:['経験値がたまりにくい。関所へ向かう時を見きわめよう','雪狼は足が速い。囲まれる前に倒そう','凍った池は敵が多く稼げるが、足がすべって止まれない','湯治場で、割れやすい薬の依頼を受けられる','関所の雪女は離れて戦う。足元の氷柱に注意'],
+  guide:['経験値がたまりにくく、街道は途中で雪に埋もれる','雪狼は足が速い。囲まれる前に倒そう','凍った池は稼げるが、足がすべって止まれない','湯治場で、割れやすい薬の依頼を受けられる','関所の雪女は離れて戦う。足元の氷柱に注意'],
   timeLimit:240,
   gateDistance:2500,
+  roadEnd:1300,           // ここから関所まで街道が途切れる（書かなければ最後まで続く）
 
   xp:{base:3, linear:2, square:1.2, overLevel:0.2},
 
@@ -405,7 +410,10 @@ const edge=(z,a)=>z.type=='town'?z.r:z.r*(1+.1*Math.sin(3*a+z.ph)+.06*Math.sin(5
 const inside=(z,x,y,pad=0)=>{const dx=x-z.x,dy=y-z.y,d=hyp(dx,dy);return d<z.r*1.2+pad&&d<edge(z,Math.atan2(dy,dx))+pad};
 // 道からの距離（街道と、町へ続く脇道の近いほう）
 function offRoad(x,y){const o={x,y},al=along(o),la=lateral(o),t=G.town;let d=Math.abs(la);if(t){const c=clamp(la,Math.min(0,t.la),Math.max(0,t.la));d=Math.min(d,hyp(al-t.al,la-c)+18)}return d}
-function terrain(x,y){for(const z of G.places)if(inside(z,x,y))return z.type;return offRoad(x,y)<62?'road':'field'}
+// 実際に見えている道からの距離（街道が途切れるステージでは、途切れた区間を道とみなさない）
+function roadDist(x,y){const o={x,y},al=along(o),la=lateral(o),e=CFG.roadEnd,t=G.town;if(!e||al<=e||al>=G.wall)return offRoad(x,y);let d=Math.min(hyp(al-e,la),hyp(G.wall-al,la));if(t){const c=clamp(la,Math.min(0,t.la),Math.max(0,t.la));d=Math.min(d,hyp(al-t.al,la-c)+18)}return d}
+function terrain(x,y){for(const z of G.places)if(inside(z,x,y))return z.type;return roadDist(x,y)<62?'road':'field'}
+const roadUp=k=>G.zone=='road'&&!G.fight?1+CFG.road[k]:1;
 function spawnRate(x,y){const k=terrain(x,y),t=CFG.terrain[k];return k=='field'?t.perSecond+(t.perSecondFar-t.perSecond)*clamp((offRoad(x,y)-62)/(t.farDistance-62),0,1):t.perSecond}
 const say=(m,t=2.2)=>{G.msg=m;G.msgT=t};
 
@@ -441,7 +449,7 @@ const ring=(x,y,r,c,t=.45)=>fx.push({k:'r',x,y,r,c,t,m:t});
 const puff=(x,y,c,n)=>{for(let i=0;i<n&&fx.length<160;i++){const a=rnd(0,TAU),v=rnd(30,120);fx.push({k:'p',x,y,c,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.4,m:.4})}};
 function strike(e,d){
  if(e.hp<=0||e.boss&&!G.fight)return;
- d*=(1+CFG.player.damagePerLevel*(P.lv-1))*(1+PS.power*(up.power||0));
+ d*=(1+CFG.player.damagePerLevel*(P.lv-1))*(1+PS.power*(up.power||0))*roadUp('damage');
  if(e.boss)d*=CFG.boss.underDealt**lack();
  e.hp-=d;e.hit=.09;const big=d>=40;num(e.x,e.y-e.r,d<1?d.toFixed(1):Math.round(d),big?'#ffd95a':'#fff',big?19:14);
  if(!e.boss&&CFG.feel.knockback){const dx=e.x-P.x,dy=e.y-P.y,q=hyp(dx,dy)||1,k=CFG.feel.knockback*Math.min(1,14/e.r);e.x+=dx/q*k;e.y+=dy/q*k}
@@ -463,7 +471,7 @@ function update(dt){
  const t0=G.t;G.t-=dt;G.el+=dt;G.white-=dt;
  if(t0>30&&G.t<=30&&CFG.timeLimit>30){snd('alarm');say('残り30秒！')}else if(G.t<10&&G.t>0&&Math.ceil(t0)!=Math.ceil(G.t))snd('tick');
  P.inv-=dt;P.glow-=dt;G.msgT-=dt;G.shake-=dt;G.flash-=dt;
- const pa=along(P),[ix,iy]=input(),sp=CFG.player.speed*(1+PS.speed*(up.speed||0))*(G.extra?1-CFG.request.slow:1);
+ const pa=along(P),[ix,iy]=input(),sp=CFG.player.speed*(1+PS.speed*(up.speed||0))*(G.extra?1-CFG.request.slow:1)*roadUp('speed');
  // 氷の上では、急に止まったり曲がったりできない
  const slip=CFG.terrain[G.zone].slip,ease=slip?Math.min(1,slip*dt):1;P.vx+=(ix*sp-P.vx)*ease;P.vy+=(iy*sp-P.vy)*ease;if(!slip){P.vx=ix*sp;P.vy=iy*sp}
  P.x+=P.vx*dt;P.y+=P.vy*dt;P.moving=ix||iy;if(P.moving)P.walk+=dt*10;if(Math.abs(ix)>.15)P.dir=ix<0?-1:1;
@@ -492,7 +500,8 @@ function update(dt){
  if(G.beaten&&along(P)>G.goal-46&&Math.abs(lateral(P))<90)return finish(1);
  if(G.t<=0){G.t=0;return finish(0,'時間切れ')}
  // 地形が変わったら知らせる
- G.zoneT-=dt;const z=terrain(P.x,P.y);if(z!=G.zone){G.zone=z;const w=CFG.terrain[z].warn;if(w){if(G.zoneT<=0){say(w);G.zoneT=8}}else if(z=='town'&&!G.extra)say(`${CFG.terrain.town.name}に着いた`)}
+ G.zoneT-=dt;const z=terrain(P.x,P.y);if(z!=G.zone){G.zone=z;const w=CFG.terrain[z].warn;if(w){if(G.zoneT<=0){say(w);G.zoneT=8}}else if(z=='town'&&!G.extra)say(`${CFG.terrain.town.name}に着いた`);else if(z=='road'&&!G.roadMsg&&!G.beaten){G.roadMsg=1;say('街道に戻った 攻撃と足が少し上がる')}}
+ if(CFG.roadEnd&&!G.lost&&!G.fight&&pa>CFG.roadEnd&&Math.abs(lateral(P))<260){G.lost=1;say('道が雪に埋もれた 地図が頼り',3)}
  // 町の人に近づくと依頼の話になる
  if(G.town&&!G.extra&&!G.fight){const d=hyp(P.x-G.town.x,P.y-G.town.y);if(d>170)G.asked=0;else if(d<62&&!G.asked){G.asked=1;return offer()}}
  if(pend>0)levelUp();
@@ -571,15 +580,17 @@ function draw(){
  // 町への脇道
  if(G.town){const a=at(G.town.al,0);cx.lineCap='round';for(const[w,c]of[[50,K.road[0]],[40,K.road[1]]]){cx.strokeStyle=c;cx.lineWidth=w;cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(G.town.x,G.town.y);cx.stroke()}}
  // 街道
- cx.lineCap='round';const g0=at(-60,0),g1=at(G.goal,0);for(const[w,c]of[[92,K.road[0]],[80,K.road[1]]]){cx.strokeStyle=c;cx.lineWidth=w;cx.beginPath();cx.moveTo(g0.x,g0.y);cx.lineTo(g1.x,g1.y);cx.stroke()}
+ cx.lineCap='round';const cut=CFG.roadEnd,segs=cut?[[-60,cut-40],[G.wall+30,G.goal]]:[[-60,G.goal]];for(const[w,c]of[[92,K.road[0]],[80,K.road[1]]]){cx.strokeStyle=c;cx.lineWidth=w;cx.beginPath();for(const[a,b]of segs){const p=at(a,0),q=at(b,0);cx.moveTo(p.x,p.y);cx.lineTo(q.x,q.y)}cx.stroke()}
+ // 街道の途切れ目：雪に埋もれて、まだらに消えていく
+ if(cut)for(let i=0;i<46;i++){const h=hash(i*31,i*7+3),v=hash(i*13+5,i*29),u=i/46,q=at(cut-70+u*330,(hash(i*47+11,i*19)-.5)*(92-u*30)),w=(1-u)*26*h+5;cx.fillStyle=u<.42&&v<.62?K.ground:u<.42?K.road[0]:K.road[v<.5?0:1];cx.fillRect(q.x-w/2,q.y-w/3,w,w*.66)}
  // 草・石・木
- const C=80;for(let j=Math.floor(TT/C)-1;j<=(TT+VH)/C+1;j++)for(let i=Math.floor(L/C)-1;i<=(L+VW)/C+1;i++){const h=hash(i,j),x=i*C+hash(i+99,j)*C,y=j*C+hash(i,j+99)*C,o={x,y},road=offRoad(x,y)<64&&along(o)>-100;
+ const C=80;for(let j=Math.floor(TT/C)-1;j<=(TT+VH)/C+1;j++)for(let i=Math.floor(L/C)-1;i<=(L+VW)/C+1;i++){const h=hash(i,j),x=i*C+hash(i+99,j)*C,y=j*C+hash(i,j+99)*C,o={x,y},road=roadDist(x,y)<64&&along(o)>-100;
   if(road||terrain(x,y)!='field')continue;
   if(h<.45){cx.fillStyle=K.tuft;cx.fillRect(x,y,3,8);cx.fillRect(x+5,y+3,3,6);cx.fillRect(x-5,y+3,3,6)}
   else if(h<.53){cx.fillStyle=K.stone[0];cx.fillRect(x,y,14,8);cx.fillStyle=K.stone[1];cx.fillRect(x+2,y-3,9,5)}
   else if(h<.63&&Math.abs(along(o)-G.wall)>40){cx.fillStyle=K.tree[0];cx.fillRect(x-3,y,6,14);cx.fillStyle=K.tree[1];cx.fillRect(x-15,y-14,30,16);cx.fillStyle=K.tree[2];cx.fillRect(x-10,y-25,20,14)}}
  // 森の木立と岩場の岩
- if(G.places.some(z=>z.type!='town'&&Math.abs(z.x-P.x)<z.r*1.2+VW&&Math.abs(z.y-P.y)<z.r*1.2+VH)){const D=56;for(let j=Math.floor(TT/D)-1;j<=(TT+VH)/D+1;j++)for(let i=Math.floor(L/D)-1;i<=(L+VW)/D+1;i++){const h=hash(i+500,j),x=i*D+hash(i+7,j)*D*.7,y=j*D+hash(i,j+7)*D*.7;if(h>.72)continue;const k=terrain(x,y);if(offRoad(x,y)<74)continue;
+ if(G.places.some(z=>z.type!='town'&&Math.abs(z.x-P.x)<z.r*1.2+VW&&Math.abs(z.y-P.y)<z.r*1.2+VH)){const D=56;for(let j=Math.floor(TT/D)-1;j<=(TT+VH)/D+1;j++)for(let i=Math.floor(L/D)-1;i<=(L+VW)/D+1;i++){const h=hash(i+500,j),x=i*D+hash(i+7,j)*D*.7,y=j*D+hash(i,j+7)*D*.7;if(h>.72)continue;const k=terrain(x,y);if(roadDist(x,y)<74)continue;
   if(k=='forest'){cx.fillStyle=K.wood[0];cx.fillRect(x-4,y,8,15);cx.fillStyle=K.wood[1];cx.fillRect(x-19,y-16,38,19);cx.fillStyle=K.wood[2];cx.fillRect(x-14,y-31,28,18);cx.fillStyle=K.wood[3];cx.fillRect(x-8,y-41,16,12)}
   else if(k=='ice'){cx.fillStyle=h<.36?'#cdeaf6':'#8cc0da';const w=14+h*34;cx.fillRect(x,y,w,3);cx.fillRect(x+w*.4,y+5,w*.5,2)}
   else if(k=='rock'){const w=16+h*26;cx.fillStyle='#6f6858';cx.fillRect(x-w/2,y-w*.35,w,w*.55);cx.fillStyle='#8d8572';cx.fillRect(x-w/2+3,y-w*.6,w-9,w*.45);if(h<.08){cx.fillStyle='#e8e2d0';cx.fillRect(x-5,y+12,10,8);cx.fillStyle='#20202a';cx.fillRect(x-3,y+14,2,3);cx.fillRect(x+1,y+14,2,3)}}}}
@@ -641,7 +652,7 @@ function mapBase(w,h,res){const c=document.createElement('canvas');c.width=Math.
  const M=LOOK[CFG.look].map;g.fillStyle=M.ground;g.fillRect(0,0,w,h);const z0=Math.max(7.5,w*.062);
  const line=(a,b,q,l)=>{g.strokeStyle=q;g.lineWidth=l;g.beginPath();g.moveTo(X(a.x),Y(a.y));g.lineTo(X(b.x),Y(b.y));g.stroke()},O=at(0,0),E1=at(G.goal,0);g.lineCap='round';
  for(const z of G.places){g.fillStyle=M[z.type];g.beginPath();for(let i=0;i<32;i++){const a=i/32*TAU,q=edge(z,a);g.lineTo(X(z.x+Math.cos(a)*q),Y(z.y+Math.sin(a)*q))}g.fill()}
- if(G.town)line(at(G.town.al,0),G.town,M.road,w*.018);line(O,E1,M.road,w*.03);
+ if(G.town)line(at(G.town.al,0),G.town,M.road,w*.018);if(CFG.roadEnd){line(O,at(CFG.roadEnd,0),M.road,w*.03);line(at(G.wall,0),E1,M.road,w*.03)}else line(O,E1,M.road,w*.03);
  const a=at(G.wall,-1e4),b=at(G.wall,1e4);line(a,b,'#7a3a28',w*.015);
  const tag=(x,y,t,bg)=>{g.font=`700 ${z0}px sans-serif`;g.textAlign='center';g.textBaseline='middle';if(bg){g.fillStyle=bg;g.fillRect(X(x)-z0*.68,Y(y)-z0*.68,z0*1.36,z0*1.36)}g.fillStyle='#fff';g.fillText(t,X(x),Y(y)+z0*.05)};
  for(const z of G.places)tag(z.x,z.y,CFG.terrain[z.type].mark,z.type=='town'?'#b5652a':'');const q=at(CFG.gateDistance,0);tag(q.x,q.y,'関','#c8432f');tag(E1.x,E1.y,'着','#2f4a78');return{img:c,...f}}
@@ -649,7 +660,7 @@ function mapDot(g,m,w,h,x,y,r){const px=clamp(x+m.ox+P.x*m.k,x+r,x+w-r),py=clamp
 let hudBottom=130;
 function drawMap(){const{width:w,height:h}=CFG.minimap,x=VW-w-10,y=hudBottom+8,key=S*dpr+'';if(MAP.key!=key){Object.assign(MAP,mapBase(w,h,S*dpr));MAP.key=key}
  cx.globalAlpha=.88;cx.fillStyle='#1b2536';cx.fillRect(x-2,y-2,w+4,h+20);cx.imageSmoothingEnabled=true;cx.drawImage(MAP.img,x,y,w,h);cx.globalAlpha=1;mapDot(cx,MAP,w,h,x,y,4);
- const t=CFG.terrain[G.zone];cx.font='700 11px sans-serif';cx.textAlign='center';cx.fillStyle=t.warn?'#ffb39e':'#fff';cx.fillText(t.name,x+w/2,y+h+13)}
+ const t=CFG.terrain[G.zone];cx.font='700 11px sans-serif';cx.textAlign='center';const on=roadUp('damage')>1||roadUp('speed')>1;cx.fillStyle=t.warn?'#ffb39e':on?'#ffd866':'#fff';cx.fillText(t.name+(on?' 攻↑速↑':''),x+w/2,y+h+13)}
 function telegraph(){const c=CFG.boss;cx.fillStyle='rgba(215,45,30,.32)';cx.strokeStyle='rgba(215,45,30,.85)';cx.lineWidth=2;
  if(B.st=='chargeAim'){cx.save();cx.translate(B.x,B.y);cx.rotate(Math.atan2(B.dy,B.dx));cx.fillRect(0,-B.r,c.chargeSpeed*.6,B.r*2);cx.strokeRect(0,-B.r,c.chargeSpeed*.6,B.r*2);cx.restore()}
  if(B.st=='slamAim'){cx.beginPath();cx.arc(B.tx,B.ty,c.slamRadius,0,TAU);cx.fill();cx.stroke()}
