@@ -192,7 +192,7 @@ const COMMON={
  // ---- 強化（配列は強化レベル1〜5の値） ----
  weapons:{
   shuriken:{damage:14, count:[1,2,2,3,4], cooldown:[.7,.65,.55,.5,.42], pierce:[0,0,1,1,2], speed:420},
-  katana:  {damage:[80,98,118,142,170], cooldown:[1.3,1.2,1.1,1,.9], reach:[78,84,90,97,105], arc:[95,105,115,125,140], // reach: 届く距離 / arc: 前方の角度（度）
+  katana:  {damage:[72,88,106,128,154], cooldown:[1.6,1.5,1.38,1.26,1.12], reach:[66,71,76,83,90], arc:[90,100,110,120,135], // reach: 届く距離 / arc: 一度に斬れる角度（度）
             knockback:4}, // 押し戻す力の倍率（feel.knockback の何倍か）
   staff:   {damage:9,  count:[1,2,3,4,5], radius:66, spin:3.2, hitEvery:.4},
   smoke:   {damage:[5,7,9,12,15], radius:[60,70,80,92,105], every:.5},
@@ -222,7 +222,7 @@ const GOODS={
 const SECRET={
  unlockStage:2,
  items:{
-  katana:{name:'刀',          i:'刀',k:'#8c2430',price:[10000],note:'目の前だけを斬る、高威力の武器。手裏剣の代わりに持ち込む'},
+  katana:{name:'刀',          i:'刀',k:'#8c2430',price:[10000],note:'近くの敵を斬る、高威力の武器。手裏剣の代わりに持ち込む'},
   luck:  {name:'幸運のお守り',i:'運',k:'#b8860b',price:[30000],effect:0.05,note:'敵の落とす経験値が、5%の確率で2倍になる'} // effect: 確率（変えたら note も直す）
  }
 };
@@ -468,7 +468,7 @@ function soundButton(){const b=$('snd');b.onclick=()=>{AU.on=!AU.on;try{localSto
 const pct=v=>Math.round(v*100)+'%',WP=COMMON.weapons,PS=COMMON.passives,MAXUP=5;
 const UP={
  shuriken:{n:'手裏剣',i:'投',k:'#46536a',d:l=>`一番近い敵へ投げる。${WP.shuriken.count[l-1]}枚${WP.shuriken.pierce[l-1]?`・${WP.shuriken.pierce[l-1]}体貫通`:''}`},
- katana:{n:'刀',i:'刀',k:'#8c2430',d:l=>`向いている方の、目の前を斬る。威力${WP.katana.damage[l-1]}・届く距離${WP.katana.reach[l-1]}`},
+ katana:{n:'刀',i:'刀',k:'#8c2430',d:l=>`一番近い敵のほうを斬る。威力${WP.katana.damage[l-1]}・届く距離${WP.katana.reach[l-1]}`},
  staff:{n:'回し棒',i:'棒',k:'#8a5a2c',d:l=>`まわりを回って敵を打つ。${WP.staff.count[l-1]}本`},
  smoke:{n:'厄除けの煙',i:'煙',k:'#7a5a94',d:l=>`近くの敵に続けてダメージ。広さ${WP.smoke.radius[l-1]}`},
  bomb:{n:'爆竹',i:'爆',k:'#c8432f',d:l=>`敵の群れへ投げて爆発。威力${WP.bomb.damage[l-1]}`},
@@ -599,7 +599,7 @@ const need=l=>Math.round((CFG.xp.base+l*CFG.xp.linear+l*l*CFG.xp.square)*(1+CFG.
 function reset(){
  const a=rnd(-1,1)*CFG.roadAngle*Math.PI/180,ux=Math.sin(a),uy=-Math.cos(a),D=CFG.gateDistance;
  G={t:CFG.timeLimit,el:0,a,ux,uy,wall:D+CFG.boss.arenaRadius,goal:D+CFG.boss.arenaRadius+CFG.goalDistance,sp:0,shake:0,flash:0,white:0,stop:0,slow:0,fight:0,beaten:0,passed:0,msg:'',msgT:0,kills:0};
- P={x:0,y:0,hp:CFG.player.hp,mhp:CFG.player.hp,cargo:CFG.cargo.max,lv:1,xp:0,inv:0,ouch:0,dir:1,walk:0,moving:0,face:0,vx:0,vy:0,fx:ux,fy:uy,cd:0,bcd:1,sm:0,spin:0}; // fx, fy: 向いている方（刀が斬る方向）
+ P={x:0,y:0,hp:CFG.player.hp,mhp:CFG.player.hp,cargo:CFG.cargo.max,lv:1,xp:0,inv:0,ouch:0,dir:1,walk:0,moving:0,face:0,vx:0,vy:0,aim:Math.atan2(uy,ux),cd:0,bcd:1,sm:0,spin:0}; // aim: 刀を構えている方向
  P.hp=P.mhp=CFG.player.hp+gear('charm');
  G.places=makePlaces();G.town=G.places.find(z=>z.type=='town');G.extra=0;G.asked=0;G.zone='road';G.zoneT=0;MAP.key='';G.lamps=CFG.night?makeLamps():null;G.sight=CFG.night?CFG.night.sight:0;G.fire=1;
  up={[SAVE.main]:1};if(SAVE.kit&&SHOP.bag.readyLevel<=1)up[SAVE.kit]=1;E=[];gems=[];shots=[];foes=[];bombs=[];fx=[];pend=0;ended=null;
@@ -699,7 +699,7 @@ function update(dt){
  const pa=along(P),[ix,iy]=input(),sp=CFG.player.speed*(1+PS.speed*(up.speed||0))*(G.extra?1-CFG.request.slow:1)*roadUp('speed')*(1+gear('sandal'));
  // 氷の上では、急に止まったり曲がったりできない
  const slip=CFG.terrain[G.zone].slip,ease=slip?Math.min(1,slip*dt):1;P.vx+=(ix*sp-P.vx)*ease;P.vy+=(iy*sp-P.vy)*ease;if(!slip){P.vx=ix*sp;P.vy=iy*sp}
- P.x+=P.vx*dt;P.y+=P.vy*dt;P.moving=ix||iy;if(P.moving)P.walk+=dt*10;if(Math.abs(ix)>.15)P.dir=ix<0?-1:1;if(P.moving){const d=hyp(ix,iy);P.fx=ix/d;P.fy=iy/d}
+ P.x+=P.vx*dt;P.y+=P.vy*dt;P.moving=ix||iy;if(P.moving)P.walk+=dt*10;if(Math.abs(ix)>.15)P.dir=ix<0?-1:1;
  // 向き：斜めのときにちらつかないよう、今の向きを少し優先する
  if(P.moving)P.face=Math.abs(ix)>Math.abs(iy)*(P.face==1||P.face==2?.8:1.25)?ix>0?1:2:iy>0?0:3;
  // 関所の柵：ボスを倒すと門のところだけ通れる
@@ -759,17 +759,20 @@ function attack(dt){
  if(l&&P.cd<=0){const w=WP.shuriken,t=near(P.x,P.y,330);if(t){const a=Math.atan2(t.y-P.y,t.x-P.x),n=w.count[l-1];for(let i=0;i<n;i++){const b=a+(i-(n-1)/2)*.13;shots.push({x:P.x,y:P.y,vx:Math.cos(b)*w.speed,vy:Math.sin(b)*w.speed,t:.95,pc:w.pierce[l-1],s:new Set})}P.cd=w.cooldown[l-1]*cdr;snd('throw')}}
  for(const s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.t-=dt;for(const e of T)if(e.hp>0&&!s.s.has(e)&&Math.abs(e.x-s.x)<e.r+8&&hyp(e.x-s.x,e.y-s.y)<e.r+8){strike(e,WP.shuriken.damage,'shuriken');s.s.add(e);if(e.solid||s.pc--<=0){s.t=0;break}}}
  shots=shots.filter(s=>s.t>0);
- if(up.katana&&P.cd<=0)slash(up.katana,cdr,T);
+ if(up.katana)slash(up.katana,cdr,T,dt);
  l=up.staff;if(l){const w=WP.staff,n=w.count[l-1];P.spin+=w.spin*dt/cdr;for(let i=0;i<n;i++){const a=P.spin+i*TAU/n,x=P.x+Math.cos(a)*w.radius,y=P.y+Math.sin(a)*w.radius;for(const e of T)if(e.hp>0&&!(e.sc>0)&&hyp(e.x-x,e.y-y)<e.r+15){strike(e,w.damage,'staff');e.sc=w.hitEvery*cdr}}}
  l=up.smoke;P.sm-=dt;if(l&&P.sm<=0){const w=WP.smoke;P.sm=w.every*cdr;for(const e of T)if(hyp(e.x-P.x,e.y-P.y)<w.radius[l-1]+e.r)strike(e,w.damage[l-1],'smoke')}
  l=up.bomb;P.bcd-=dt;if(l&&P.bcd<=0){const near_=T.filter(e=>e.hp>0&&hyp(e.x-P.x,e.y-P.y)<230);if(near_.length){const e=near_[Math.random()*near_.length|0];bombs.push({sx:P.x,sy:P.y,x:e.x,y:e.y,t:WP.bomb.fuse,l});P.bcd=WP.bomb.cooldown[l-1]*cdr}}
  for(const b of bombs){b.t-=dt;if(b.t<=0){const r=WP.bomb.radius[b.l-1];fx.push({k:'b',x:b.x,y:b.y,r,t:.28,m:.28});ring(b.x,b.y,r*1.15,'#ffcf6b',.3);puff(b.x,b.y,'#ffb84a',6);snd('boom');for(const e of T)if(hyp(e.x-b.x,e.y-b.y)<r+e.r)strike(e,WP.bomb.damage[b.l-1],'bomb')}}
  bombs=bombs.filter(b=>b.t>0);E=E.filter(e=>e.hp>0);
 }
-// 刀：向いている方の扇の中に敵がいれば斬る。中の敵にはまとめて当たる
-function slash(l,cdr,T){
- const w=WP.katana,R=w.reach[l-1],half=w.arc[l-1]*Math.PI/360,a=Math.atan2(P.fy,P.fx),q=T.filter(e=>{const dx=e.x-P.x,dy=e.y-P.y,d=hyp(dx,dy);if(e.hp<=0||d>R+e.r)return false;const t=Math.abs(Math.atan2(Math.sin(Math.atan2(dy,dx)-a),Math.cos(Math.atan2(dy,dx)-a)));return t<half+Math.asin(Math.min(1,e.r/(d||1)))});
- if(!q.length)return;P.cd=w.cooldown[l-1]*cdr;P.side=-(P.side||-1);fx.push({k:'c',a,half,r:R,d:P.side,t:.2,m:.2});snd('slash');for(const e of q)strike(e,w.damage[l-1],'katana')}
+// 刀：一番近い敵のほうへ構え、届けば斬る。扇の中にいる敵にはまとめて当たる
+function slash(l,cdr,T,dt){
+ const w=WP.katana,R=w.reach[l-1],half=w.arc[l-1]*Math.PI/360,gap=e=>hyp(e.x-P.x,e.y-P.y)-e.r,turn=v=>Math.atan2(Math.sin(v),Math.cos(v));
+ let t=null,m=R+70;for(const e of T)if(e.hp>0){const g=gap(e);if(g<m){m=g;t=e}}
+ if(!t)return;const a=Math.atan2(t.y-P.y,t.x-P.x);P.aim=turn(P.aim+turn(a-P.aim)*Math.min(1,dt*14));if(P.cd>0||m>R)return;P.aim=a;
+ const q=T.filter(e=>e.hp>0&&gap(e)<=R&&Math.abs(turn(Math.atan2(e.y-P.y,e.x-P.x)-a))<half+Math.asin(Math.min(1,e.r/(hyp(e.x-P.x,e.y-P.y)||1))));
+ P.cd=w.cooldown[l-1]*cdr;P.side=-(P.side||-1);fx.push({k:'c',a,half,r:R,d:P.side,t:.2,m:.2});snd('slash');for(const e of q)strike(e,w.damage[l-1],'katana')}
 // 持っている薬草・巻物を使う（むだになるときは使わない）
 function useItem(){
  const k=SAVE.item;if(!k||mode!='play')return;
@@ -887,7 +890,7 @@ function draw(){
  if(!G.beaten&&B.st=='blinkAim')cx.globalAlpha=.4;if(!G.beaten)sprite(B.spr,B.x,B.y,SIZE[B.spr]*(B.st=='slamAim'||B.st=='diveAim'?1.08:1),B.hit,P.x<B.x,B.st=='slamAim'?-18:B.st=='diveAim'?-70*Math.min(1,B.t*5):0);
  cx.globalAlpha=1;
  // 刀の届く範囲
- if(up.katana&&mode!='over'){const w=WP.katana,l=up.katana-1,a=Math.atan2(P.fy,P.fx),h=w.arc[l]*Math.PI/360;cx.fillStyle='rgba(255,244,214,.16)';cx.strokeStyle='rgba(255,244,214,.5)';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(P.x,P.y);cx.arc(P.x,P.y,w.reach[l],a-h,a+h);cx.closePath();cx.fill();cx.beginPath();cx.arc(P.x,P.y,w.reach[l],a-h,a+h);cx.stroke()}
+ if(up.katana&&mode!='over'){const w=WP.katana,l=up.katana-1,a=P.aim,h=w.arc[l]*Math.PI/360;cx.fillStyle='rgba(255,244,214,.16)';cx.strokeStyle='rgba(255,244,214,.5)';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(P.x,P.y);cx.arc(P.x,P.y,w.reach[l],a-h,a+h);cx.closePath();cx.fill();cx.beginPath();cx.arc(P.x,P.y,w.reach[l],a-h,a+h);cx.stroke()}
  hero();
  if(up.staff){const n=WP.staff.count[up.staff-1];for(let i=0;i<n;i++){const a=P.spin+i*TAU/n;cx.save();cx.translate(P.x+Math.cos(a)*WP.staff.radius,P.y+Math.sin(a)*WP.staff.radius);cx.rotate(a);cx.fillStyle='#5a3718';cx.fillRect(-17,-4,34,8);cx.fillStyle='#b47a43';cx.fillRect(-15,-2,30,4);cx.restore()}}
  if(CFG.night){darkness(ox,oy);if(G.fight)telegraph()} // 予告は暗くても見える
