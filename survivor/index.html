@@ -163,6 +163,7 @@ const COMMON={
  feel:{
   volume:0.6,            // 効果音の大きさ（0〜1）
   hitStop:0.04,          // 被弾や大物撃破のとき一瞬止まる時間（秒、0で無し）
+  hurtPose:0.4,          // 被弾した絵を見せる時間（秒。player.invincible より短く）
   bossSlow:0.9,          // ボス撃破時にゆっくりになる時間（秒、0で無し）
   knockback:3,           // 攻撃が当たった敵が押し戻される距離（0で無し）
   shake:5                // 画面の揺れの大きさ（0で無し）
@@ -343,10 +344,12 @@ const STAGES=[
    name:'山の天狗', sprite:'tengu', radius:32,
    moves:['fan','dive','gust'], keepAway:120, // dive 急降下 / gust 突風
    recommendedLevel:12,
-   hp:7000, speed:78,
-   contactDamage:10, bulletDamage:9,
-   diveDamage:17, diveRadius:84,          // 急降下（体力半分以下で2回続く）
-   gustPush:105, gustTime:1.5,            // 突風の強さと長さ（秒）
+   hp:7400, speed:78,
+   contactDamage:14, bulletDamage:14,
+   diveDamage:28, diveRadius:72,          // 急降下
+   diveLock:[0.85,0.75],                  // 影が止まってから落ちるまでの秒数 [前半, 体力半分以下]。短いほど避けにくい
+   diveCount:3,                           // 体力半分以下で続けて落ちてくる回数
+   gustPush:105, gustTime:1.5, gustEvery:0.2, // 突風の強さ・長さ（秒）・羽根が飛んでくる間隔（秒）
    startDistance:240, arenaRadius:260,
    underTaken:0.3
   },
@@ -462,21 +465,23 @@ const TINT={slime:'#8ee6ee',bat:'#a66bc0',goblin:'#69a943',bandit:'#b47a43',oni:
 const SIZE={slime:30,bat:28,goblin:34,bandit:38,oni:50,boss:96,yukinko:30,wolf:38,hyouki:52,yukionna:84,chochin:30,karakasa:38,nyudo:54,nurikabe:84,tengu:100},SPR={};
 for(const k in ART){const a=ART[k],mk=white=>{const c=document.createElement('canvas');c.width=a[0].length;c.height=a.length;const g=c.getContext('2d');a.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!='.'){g.fillStyle=white?'#fff':PAL[ch];g.fillRect(x,y,1,1)}}));return c};SPR[k]=[mk(0),mk(1)]}
 
-/* ---------- 主人公（1文字 = 1ドット。a〜v は pal の色、K は輪郭、1〜6 は荷物の色）。side は左向きで、右向きは反転 ----------
+/* ---------- 主人公（1文字 = 1ドット。a〜v は pal の色、K は輪郭、1〜6 は荷物の色）。side は左向きで、右向きは反転。hurt は被弾したとき ----------
    leg: 足の始まる行（前, 横, 後）/ split: 左右の足の境目の列（前, 後） */
 const HEROES={
  male:{name:'青年の飛脚',leg:[30,28,29],split:[11,10],pal:'f7eadc f0ddcc fad0a4 e0c5b5 f5b687 cbab9e e2ae73 dc8558 a58b84 b27a52 d74c48 766570 976445 bb3b3c 605260 524554 693f33 721e27 3e3342 482a26 2e2634 201722',
   front:'.......K...KKKK......./......KuKKKooooK....../......KloKlooosKKKK.../...KKKKoppossppoooK.../..KKoooppppssopppsKKK./.KsouspllpsssssooppoK./.KKKopllolpppolsppvKK./..KKoploplpppolpppsK../KKspsopulooupooousppK./KpssupsvpssvvssppvssKK/KKvvvsvvtssttKsssvvssK/.KKvvsvqjushghuuuKvKKK/..KvvsKKKvshKKKuuKvK../..KvKuKfKKheKKfKvKvK../..KKKuKauuccuuaKvKKK../....KKKccccccccKKK..../.....KKKccecceKKK...../....KKjsKKKKKKsjKK..../...KbqqjvthhuKjqtdK.../..KKabvmKgbqgvmvaaKK../..KaaaKqKeqggKmvaaaK../..KaddKtvggggKqKbbaK../.KaaflKivmgjjvbKffaaK./KaaafppivKvvvKbspdaaaK/KaaabvflnrkrnKaiKaaaaK/KfKvfobuvvntvKlaKfvKfK/.KvhvaaKnKurkKvafKhKK./..KKdfKsuuvvnKvddfKK../....KKKssuKvKssKKK..../.....KuuvuKvsssuK...../.....KvvvKKKKKvvK...../....KKggmK..KjjgKK..../....KqqttK..KttqqK..../....KjjjtK..KtjmmK..../....KKKKK...KKKKKK....',
   side:'.......KK..KKKK...../......KloKKlllK...../.....KlopllppuKK..../....KKlpppppppuuK.../...KKopsspppppooKKK./..KKlopsuppoooooooK./.KllooooplloplppuKK./KolpssllppoossssppK./KousssoppussssssspKK/KKKsuvsspvssvssssssK/..KsKKsssvvvvvvuuKKK/..KvKhKssvvvvvvuuK../..KvKgKKuKKKKvvuuuK./...KKcKcuKecKvvKKKK./....KcucKteeKvvK..../...KccccehKKvKKKK.../....KcceqKvKK4111K../.....KKKvmmtt52231K./......Kqqvvtv52222K./......KjvbboK52233K./.....KtufaafKvtttvK./.....KmKaaaaK63333K./...KvnvaaaaaiK4334K./...KktKaaaaadK544KK./...KKKKaaaaadKv66K../.....KKbKKKvfKKKKK../....KkvvKhjKKsK...../.....KKpsKKvssK...../.......KsssvKK....../.......KKvvvK......./........KghhKK....../.......KmttttK....../.......KmmqtKK....../.......KKKKKK.......',
-  back:'........KK........../.......KolKKKK....../...KKKKKpollKlK...../...KppooosopooKKK.../...KKplppssppposKKK./.KKKllpppppppppoooK./.KooopplpppppplppK../.KKpossspppppppspoKK/KKosssspppppppussspK/KpsuussssspppuuuuvKK/KKKvuuussusuusvuuKK./..KKuvvususvssvuuK../..KuuvvvvvsvvvvuuK../..KKKvvvvvvvvvvKKK../....KKKvvKvKvKvK..../......KKKKKKKKK...../....KK411111115KK.../...Kdt11111111ctdK../..KfaK333333333vbK../..KaaK333333333KaaK./..KaaK233355333KbaK./.KvbbKtttvqtttvKdauK/.KabbKtttvqttttKdaaK/.KaffK333333333KffaK/.KdffK333333333KfffK/..KqqK343333333KtqK./...KKKK5555555KKKK../....KusKKKKKKKvK..../.....KKuvuKuuuK...../.....KjuvKKKvvtK..../.....KggjK.KhgqK..../....KqtttK.KttqK..../....KqqttK.KqmqK..../.....KKKK...KKK.....'},
+  back:'........KK........../.......KolKKKK....../...KKKKKpollKlK...../...KppooosopooKKK.../...KKplppssppposKKK./.KKKllpppppppppoooK./.KooopplpppppplppK../.KKpossspppppppspoKK/KKosssspppppppussspK/KpsuussssspppuuuuvKK/KKKvuuussusuusvuuKK./..KKuvvususvssvuuK../..KuuvvvvvsvvvvuuK../..KKKvvvvvvvvvvKKK../....KKKvvKvKvKvK..../......KKKKKKKKK...../....KK411111115KK.../...Kdt11111111ctdK../..KfaK333333333vbK../..KaaK333333333KaaK./..KaaK233355333KbaK./.KvbbKtttvqtttvKdauK/.KabbKtttvqttttKdaaK/.KaffK333333333KffaK/.KdffK333333333KfffK/..KqqK343333333KtqK./...KKKK5555555KKKK../....KusKKKKKKKvK..../.....KKuvuKuuuK...../.....KjuvKKKvvtK..../.....KggjK.KhgqK..../....KqtttK.KttqK..../....KqqttK.KqmqK..../.....KKKK...KKK.....',
+  hurt:'..........K...KKKK........../.........KuKKKooooK........./.........KloKlooosKKKK....../......KKKKoppossppoooK....../.....KKoooppppssopppsKKK..../....KsouspllpsssssooppoK..../....KKKopllolpppolsppvKK..../.....KKoploplpppolpppsK...../...KKspsopulooupooousppK..../...KpssupsvpssvvssppvssKK.../...KKvvvsvvtssttKsssvvssK.../..KKKKvvsvqjushghuuuKvKKKK../.KccgKvvsKKKeeeeKKuuKvKgccK./.KcggKvKuKccKccKccKvKvKggcK./.KKKKKKKuKKKccccKKKvKKKKKKK./..KaabKKKKccKKKKccKKKKbaaK../..KaaaabKKKcKkkKeKKKbaaaaK../...KaaaaKjsKKKKKKsjKaaaaK.../...KKaaaKqjvthhuKjqKaaaKK.../.....KKKKvmKgbqgvmvKKKK...../........KKqKeqggKmvK......../........KKtvggggKqKK......../........KKivmgjjvbKK......../........KpivKvvvKbsK......../........KflnrkrnKaiK......../........KbuvvntvKlaK......../........KaKnKurkvKssKKK...../........KKsuuvvnvsssuK....../.....KKKssuK....KKKvvK....../......KuuvuK.....KjjgKK...../......KvvvKK.....KttqqK...../.....KKggmK......KtjmmK...../.....KqqttK......KKKKKK...../.....KjjjtK................./.....KKKKK..................'},
  female:{name:'女性飛脚',leg:[27,27,27],split:[9,10],pal:'f2e4d5 facfa5 dacbc3 f5b68d c1adab ed9874 ae9084 9289a0 b97563 887a84 5f77ad 676586 4d629a 925552 56506a 7e474a 384370 653c43 513039 282945 391f2d 1f1522',
   front:'..........KKKKK....../......KvvKKinnnK...../......KaaeaaspppK..../....KKKKKKjagvvpsK.../...KKinnnpsvuaavpK.../..KiinnnnnnnrvcKrvK../.KiinnpinnnnnnrKspK../KKiniisiiipiiiruKrpK./KinnnpvnnpunnnpuKrpnK/KnrnprnsprfuprpuKsrpK/KpursdduvrdduupvKsspK/KKurKKKddbKKKKrKKusK./.KKsKaKbbbbvaprfKusK./..KnKbsbbbbsadsfKKK../...KKbbbbbbbdfKK...../....KKbbbbbfKKK....../....KttKuuKKttKK...../...KahterfvqthaK...../..KKaaqqaucktaajK..../..KacjkktckkvcaaK..../.KeacKqqmqqqvoeahK.../.KhlqKvvuvvvvKjojK.../.KoltKrrggrrsKvtoK.../.KbfKKtttttqttKddK.../.KdfKqqmmmmmacKibK.../..KKKqqmmmmkuuqKK..../....KffvKKKvffK....../....KfdfK.KfffK....../....KbaeK.KbbaK....../....KttsK.KttsK....../...KKsssK.KsrrKK...../...KninrK.KrnnpK...../...KrrrsK.KrrrrK...../...KKKKK...KKKKK.....',
   side:'..............KKKK......./..........KKvKiiipKK...../..........KaaKppniiuK..../.....KKKKKKceaaurnnnuK.../...KKiinnnpKKaevvpnnnK.../..KrinnnnnnnpKeaauppnKK../.KiinnnipnnnpsKeeurppnK../KviipiiniprppruKKupppniK./KinnsiinnnsprsuuKusppnnK./KnnsKpprnnurruuuKvurppnnK/KnpvffuuppvuuuuuKKvssprpK/.KpKbKKKpnvKuuuuK.KuurrpK/.KpKbgvaunsbvuuKK..KKsrsK/..KKbeuafrsdKuKK....KrrK./...KbbbbffvuvKKKK...KsK../....KbbdiKvKK4434KK.KKK../.....KKKKqqv441111K....../......KstvoK552222K....../.....KKocaacK52266K....../.....KhtcaacKu6s63K....../.....KmvjaaaK53322K....../.....KtveaaaeK3434K....../.....KgKhhhllK3455K....../.....KqKttqllK555K......./.....KmKbdfKKKKKK......../.....KmaKdivttK........../......KKKKKiKK.........../........KdddK............/.........KbavK.........../.........KstrK.........../.......KKKrrsK.........../.......KnirrsK.........../.......KrrrssK.........../.......KKKKKKK...........',
-  back:'......KKKKKKK....../.....KsiiivaaK...../.....KinnnreaK...../....KKiiinpKcKK..../...KinniinpKKprK.../..KKipnnnppKupiiK../.KsiipppnppKspnnnK./.KiippppppsKsrpppK./KinpppppppKusrprppK/KinprppppuKusspprpK/KnppnpprrKuusssssrK/KnpsnppKKvuuusuuuKK/KppKppsKvuuuuuuvuK./.KrKKpsKvuuuuuuKK../.KKK.KsuKuuuvvK..../..K..KKKvKvvKKK..../....KK12222221KK.../....KK12222222KaK../...KaK22222222KcaK./..KKaK52355526KeaK./..KacKsssssss6KeaaK/..KhjK25333342KohhK/..KltK22333342KtooK/..KbfK33433333K3fdK/..KufK53444455KKfuK/...KKvKKKKKKKKqKKK./.....KiutttttsKK.../.....KdffKKKfdK..../.....KabdK.KdaK..../.....KtttK.KttK..../.....KprsK.KspKK.../....KppssK.KsrsK.../....KrrssK.KssrK.../....KKKKKK.KKKKK...'}
+  back:'......KKKKKKK....../.....KsiiivaaK...../.....KinnnreaK...../....KKiiinpKcKK..../...KinniinpKKprK.../..KKipnnnppKupiiK../.KsiipppnppKspnnnK./.KiippppppsKsrpppK./KinpppppppKusrprppK/KinprppppuKusspprpK/KnppnpprrKuusssssrK/KnpsnppKKvuuusuuuKK/KppKppsKvuuuuuuvuK./.KrKKpsKvuuuuuuKK../.KKK.KsuKuuuvvK..../..K..KKKvKvvKKK..../....KK12222221KK.../....KK12222222KaK../...KaK22222222KcaK./..KKaK52355526KeaK./..KacKsssssss6KeaaK/..KhjK25333342KohhK/..KltK22333342KtooK/..KbfK33433333K3fdK/..KufK53444455KKfuK/...KKvKKKKKKKKqKKK./.....KiutttttsKK.../.....KdffKKKfdK..../.....KabdK.KdaK..../.....KtttK.KttK..../.....KprsK.KspKK.../....KppssK.KsrsK.../....KrrssK.KssrK.../....KKKKKK.KKKKK...',
+  hurt:'.............KKKKK........./.........KvvKKinnnK......../.........KaaeaaspppK......./.......KKKKKKjagvvpsK....../......KKinnnpsvuaavpK....../.....KiinnnnnnnrvcKrvK...../....KiinnpinnnnnnrKspK...../...KKiniisiiipiiiruKrpK..../...KinnnpvnnpunnnpuKrpnK.../...KnrnprnsprfuprpuKsrpK.../...KpursdduvrdduupvKsspK.../.KKKKurKKKbbbbKKKrKKuKKK.../KbbdKKsKbbKbbKbbprfKKdbbK../KbddKKnKKKbbbbKKdsfKKddbK../KKKKKKKKbbbKKbbdfKKKKKKKK../.KkmaKKKKbKnnKfKKKKKamkK.../.KaaacaKttKKKKKttKacaaaK.../..KaaccKhterfvqthKccaaK..../..KKaacKaqqaucktaKcaaKK..../....KKKKjkktckkvcKKKK....../.......KKqqmqqqvoK........./.......KKvvuvvvvKK........./.......KKrrggrrsKK........./.......KKtttttqttK........./.......KqqmmmmKKvffK......./.......KqqmmmmkKfffK......./.....KffvKvKKKvKbbaK......./.....KfdfK.....KttsK......./.....KbaeK.....KsrrKK....../.....KttsK.....KrnnpK....../....KKsssK.....KrrrrK....../....KninrK......KKKKK....../....KrrrsK................./....KKKKK..................'}
 };
 // 荷物の色：無傷 / 傷あり / 壊れそう
 const PACK=[['#ecb96a','#d59a4e','#c68a49','#b0713d','#864e2f','#5c3221'],['#b99a6c','#a07d52','#94714c','#805b40','#623f30','#432a22'],['#7d7468','#6b6156','#625850','#544a45','#403734','#2c2523']];
-const HUNIT=1.32,VIEWS=['front','side','back'],HIMG={};
+const HUNIT=1.32,VIEWS=['front','side','back','hurt'],HIMG={};
 let heroKey='male';try{if(localStorage.getItem('courier-character')=='female')heroKey='female'}catch(_){}
 // 絵を1枚つくる（dark は横歩きの奥の足に使う暗い版）
 function heroImg(k,view,dmg,dark){const id=k+view+dmg+(dark?1:0);if(HIMG[id])return HIMG[id];const H=HEROES[k],pal=H.pal.split(' '),R=H[VIEWS[view]].split('/'),c=document.createElement('canvas');c.width=Math.max(...R.map(l=>l.length));c.height=R.length;const g=c.getContext('2d');let x0=99,x1=0,y0=99,y1=0;
@@ -485,11 +490,12 @@ function heroImg(k,view,dmg,dark){const id=k+view+dmg+(dark?1:0);if(HIMG[id])ret
  if(x1)for(const[x,y,d]of[[.3,0,1],[.3,.14,1],[.45,.26,1],[.45,.4,1],[.6,.52,1],[.85,.1,2],[.7,.2,2],[.15,.62,2],[.3,.74,2],[.3,.88,2],[.8,.8,2],[.7,.92,2]])if(dmg>=d){g.fillStyle='#17100c';g.fillRect(x0+Math.round(x*(x1-x0)),y0+Math.round(y*(y1-y0)),1,1)}
  if(dark){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(12,14,30,.45)';g.fillRect(0,0,c.width,c.height)}
  c.pack=[x0,y0,x1,y1];return HIMG[id]=c}
-// 主人公を描く：g の原点が足元。face 0:前 1:右 2:左 3:後、walk は歩きの位相（止まっているときは0）
-function drawHero(g,k,face,walk,dmg,extra){const view=face==0?0:face==3?2:1,H=HEROES[k],c=heroImg(k,view,dmg),w=c.width,h=c.height,L=H.leg[view],s=Math.sin(walk),up=walk?-Math.abs(Math.cos(walk)):0;
+// 主人公を描く：g の原点が足元。face 0:前 1:右 2:左 3:後 4:被弾、walk は歩きの位相（止まっているときは0）
+function drawHero(g,k,face,walk,dmg,extra){const view=face==4?3:face==0?0:face==3?2:1,H=HEROES[k],c=heroImg(k,view,dmg),w=c.width,h=c.height,L=H.leg[view],s=Math.sin(walk),up=walk?-Math.abs(Math.cos(walk)):0;
  const part=(i,x,y,a,b,dx,dy)=>g.drawImage(i,x,y,a,b,x-10+dx,y-h+dy,a,b);
  // 追加の荷物（紫の風呂敷）
  const bundle=(x,y)=>{const f=(q,a,b,e,d)=>{g.fillStyle=q;g.fillRect(x+a,y-h+up+b,e,d)};f('#000',-1,0,9,6);f('#000',0,-1,7,8);f('#80609a',0,0,7,6);f('#a184ba',0,0,7,2);f('#5d4275',0,5,7,1);f('#e8dcc0',3,0,1,6);f('#e8dcc0',2,-1,3,1)};
+ if(view==3){if(extra)bundle(k=='male'?12:9,15);return g.drawImage(c,-13,-h)}
  g.save();if(face==1)g.scale(-1,1);
  if(extra&&!view)bundle(k=='male'?6:3,20);
  if(view==1){part(c,0,L-1,w,1,0,0);if(walk)part(heroImg(k,view,dmg,1),0,L,w,h-L,-s*3,0);part(c,0,L,w,h-L,walk?s*3:0,0)}
@@ -511,7 +517,7 @@ const need=l=>Math.round((CFG.xp.base+l*CFG.xp.linear+l*l*CFG.xp.square)*(1+CFG.
 function reset(){
  const a=rnd(-1,1)*CFG.roadAngle*Math.PI/180,ux=Math.sin(a),uy=-Math.cos(a),D=CFG.gateDistance;
  G={t:CFG.timeLimit,el:0,a,ux,uy,wall:D+CFG.boss.arenaRadius,goal:D+CFG.boss.arenaRadius+CFG.goalDistance,sp:0,shake:0,flash:0,white:0,stop:0,slow:0,fight:0,beaten:0,passed:0,msg:'',msgT:0,kills:0};
- P={x:0,y:0,hp:CFG.player.hp,mhp:CFG.player.hp,cargo:CFG.cargo.max,lv:1,xp:0,inv:0,dir:1,walk:0,moving:0,face:0,vx:0,vy:0,cd:0,bcd:1,sm:0,spin:0};
+ P={x:0,y:0,hp:CFG.player.hp,mhp:CFG.player.hp,cargo:CFG.cargo.max,lv:1,xp:0,inv:0,ouch:0,dir:1,walk:0,moving:0,face:0,vx:0,vy:0,cd:0,bcd:1,sm:0,spin:0};
  P.hp=P.mhp=CFG.player.hp+gear('charm');
  G.places=makePlaces();G.town=G.places.find(z=>z.type=='town');G.extra=0;G.asked=0;G.zone='road';G.zoneT=0;MAP.key='';G.lamps=CFG.night?makeLamps():null;G.sight=CFG.night?CFG.night.sight:0;G.fire=1;
  up={shuriken:1};if(SAVE.kit&&SHOP.bag.readyLevel<=1)up[SAVE.kit]=1;E=[];gems=[];shots=[];foes=[];bombs=[];fx=[];pend=0;ended=null;
@@ -576,7 +582,7 @@ function hurt(d,boss){
  if(boss)d*=1+CFG.boss.underTaken*lack();
  const cord=SAVE.cord>0;if(cord){SAVE.cord=0;save();say('荷固めの紐が荷物を守った！');ring(P.x,P.y,46,'#ffd95a')}
  P.hp=Math.max(0,P.hp-d);if(!cord)P.cargo=Math.max(0,P.cargo-d*CFG.cargo.damageRate*Math.max(0,1-PS.pack*(up.pack||0))*(G.extra?1+CFG.request.fragile:1)*(1-gear('frame')));
- P.inv=CFG.player.invincible;G.flash=.3;G.shake=calm?0:.22;G.stop=CFG.feel.hitStop;num(P.x,P.y-26,Math.round(d),'#ff7a66',19);snd('hurt');
+ P.inv=CFG.player.invincible;P.ouch=CFG.feel.hurtPose;G.flash=.17;G.shake=calm?0:.22;G.stop=CFG.feel.hitStop;num(P.x,P.y-52,Math.round(d),'#ff7a66',19);snd('hurt');
  puff(P.x-P.dir*12,P.y,'#c99a5a',5);if(!calm)$('hpB').closest('.bars').animate([{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'none'}],{duration:220});
  // 荷物が大きく傷んだ節目（60%・25%・0%）
  const g=P.cargo/CFG.cargo.max,lv=g<=0?3:g<.25?2:g<.6?1:0;
@@ -607,7 +613,7 @@ const targets=()=>G.fight?[B]:E;
 function update(dt){
  const t0=G.t;G.t-=dt;G.el+=dt;G.white-=dt;
  if(t0>30&&G.t<=30&&CFG.timeLimit>30){snd('alarm');say('残り30秒！')}else if(G.t<10&&G.t>0&&Math.ceil(t0)!=Math.ceil(G.t))snd('tick');
- P.inv-=dt;P.glow-=dt;G.msgT-=dt;G.shake-=dt;G.flash-=dt;
+ P.inv-=dt;P.ouch-=dt;P.glow-=dt;G.msgT-=dt;G.shake-=dt;G.flash-=dt;
  const pa=along(P),[ix,iy]=input(),sp=CFG.player.speed*(1+PS.speed*(up.speed||0))*(G.extra?1-CFG.request.slow:1)*roadUp('speed')*(1+gear('sandal'));
  // 氷の上では、急に止まったり曲がったりできない
  const slip=CFG.terrain[G.zone].slip,ease=slip?Math.min(1,slip*dt):1;P.vx+=(ix*sp-P.vx)*ease;P.vy+=(iy*sp-P.vy)*ease;if(!slip){P.vx=ix*sp;P.vy=iy*sp}
@@ -692,14 +698,14 @@ function pickup(dt){
   if(SAVE.kit&&P.lv==SHOP.bag.readyLevel&&(up[SAVE.kit]||0)<MAXUP){up[SAVE.kit]=(up[SAVE.kit]||0)+1;say(`道具袋から${UP[SAVE.kit].n}！`)}}
 }
 /* ボス：移動 →（予告つきの）攻撃 を CFG.boss.moves の順にくり返す。体力半分以下で速くなる */
-const AIM={charge:.8,fan:.55,slam:.85,pillar:.95,blink:.6,dive:1.15,gust:.9};
+const AIM={charge:.8,fan:.55,slam:.85,pillar:.95,blink:.6,dive:.65,gust:.9};
 function bossAI(dt){
  const c=CFG.boss,dx=P.x-B.x,dy=P.y-B.y,d=hyp(dx,dy)||1,q=B.hp<B.mhp/2?.75:1;B.t-=dt;B.hit-=dt;B.sc-=dt;
  const go=(s,t)=>{B.st=s;B.t=t;if(s.endsWith('Aim'))snd('warn');else if(s=='charge')snd('dash')};
  if(d<B.r+12&&B.st!='slamAim'&&B.st!='diveAim')hurt(c.contactDamage,1);
  if(B.st=='rest'){if(B.t<=0)go('walk',1.1*q)}
  else if(B.st=='walk'){const w=c.keepAway&&d<c.keepAway?-1:c.keepAway&&d<c.keepAway+25?0:1;B.x+=dx/d*c.speed/q*w*dt;B.y+=dy/d*c.speed/q*w*dt;if(B.t<=0){const k=c.moves[B.n++%c.moves.length];go(k+'Aim',AIM[k]*q*(c.aim||1));B.tx=P.x;B.ty=P.y;
-  if(k=='gust'){B.dx=dx/d;B.dy=dy/d}if(k=='dive')B.more=q<1?1:0;
+  if(k=='gust'){B.dx=dx/d;B.dy=dy/d}if(k=='dive'){B.more=q<1?c.diveCount-1:0;B.lock=c.diveLock[q<1?1:0];B.t+=B.lock}
   if(k=='pillar'){B.marks=[{x:P.x,y:P.y}];for(let i=1;i<c.pillarCount+(q<1?2:0);i++){const a=rnd(0,TAU),m=rnd(60,130);B.marks.push({x:P.x+Math.cos(a)*m,y:P.y+Math.sin(a)*m})}}
   if(k=='blink'){const o=at(CFG.gateDistance,0),a=Math.atan2(o.y-P.y,o.x-P.x)+rnd(-.7,.7);B.tx=P.x+Math.cos(a)*165;B.ty=P.y+Math.sin(a)*165}}}
  else if(B.st=='chargeAim'){if(B.t>.3*q){B.dx=dx/d;B.dy=dy/d}if(B.t<=0)go('charge',.6)}
@@ -710,11 +716,11 @@ function bossAI(dt){
  // 瞬間移動：予告した場所に現れ、まわりに弾を放つ
  else if(B.st=='blinkAim'){if(B.t<=0){puff(B.x,B.y,'#d6f4ff',12);B.x=B.tx;B.y=B.ty;puff(B.x,B.y,'#d6f4ff',12);const n=q<1?12:9,a=rnd(0,TAU);for(let i=0;i<n;i++){const b=a+i*TAU/n;foes.push({x:B.x,y:B.y,vx:Math.cos(b)*150,vy:Math.sin(b)*150,t:3})}snd('fire');go('rest',.7*q)}}
  // 急降下：影が飛脚を追い、止まったところへ落ちてくる
- else if(B.st=='diveAim'){if(B.t>.5*q){B.tx+=(P.x-B.tx)*Math.min(1,dt*7);B.ty+=(P.y-B.ty)*Math.min(1,dt*7)}const m=Math.min(1,dt*5);B.x+=(B.tx-B.x)*m;B.y+=(B.ty-B.y)*m;
-  if(B.t<=0){B.x=B.tx;B.y=B.ty;fx.push({k:'b',x:B.x,y:B.y,r:c.diveRadius,t:.3,m:.3});ring(B.x,B.y,c.diveRadius*1.25,'#fff3d2',.35);puff(B.x,B.y+20,'#ab9f7c',14);snd('slam');if(!calm)G.shake=.3;if(hyp(P.x-B.x,P.y-B.y)<c.diveRadius+8)hurt(c.diveDamage,1);if(B.more-->0)go('diveAim',.95*q);else go('rest',1.1*q)}}
+ else if(B.st=='diveAim'){if(B.t>B.lock){B.tx+=(P.x-B.tx)*Math.min(1,dt*7);B.ty+=(P.y-B.ty)*Math.min(1,dt*7)}const m=Math.min(1,dt*5);B.x+=(B.tx-B.x)*m;B.y+=(B.ty-B.y)*m;
+  if(B.t<=0){B.x=B.tx;B.y=B.ty;fx.push({k:'b',x:B.x,y:B.y,r:c.diveRadius,t:.3,m:.3});ring(B.x,B.y,c.diveRadius*1.25,'#fff3d2',.35);puff(B.x,B.y+20,'#ab9f7c',14);snd('slam');if(!calm)G.shake=.3;if(hyp(P.x-B.x,P.y-B.y)<c.diveRadius+8)hurt(c.diveDamage,1);if(B.more-->0)go('diveAim',.4+B.lock);else go('rest',1.1*q)}}
  // 突風：吹いている間は押し流され、風上から羽根が飛んでくる
  else if(B.st=='gustAim'){if(B.t<=0){B.ft=0;go('gust',c.gustTime);snd('wind')}}
- else if(B.st=='gust'){P.x+=B.dx*c.gustPush*dt;P.y+=B.dy*c.gustPush*dt;B.ft-=dt;if(B.ft<=0){B.ft=.3*q;const o=rnd(-130,130);foes.push({x:P.x-B.dx*270-B.dy*o,y:P.y-B.dy*270+B.dx*o,vx:B.dx*235,vy:B.dy*235,t:2.4})}if(B.t<=0)go('rest',.6*q)}
+ else if(B.st=='gust'){P.x+=B.dx*c.gustPush*dt;P.y+=B.dy*c.gustPush*dt;B.ft-=dt;if(B.ft<=0){B.ft=c.gustEvery*q;const o=rnd(-130,130);foes.push({x:P.x-B.dx*270-B.dy*o,y:P.y-B.dy*270+B.dx*o,vx:B.dx*235,vy:B.dy*235,t:2.4})}if(B.t<=0)go('rest',.6*q)}
  else if(B.st=='slamAim'){if(B.t<=0){B.x=B.tx;B.y=B.ty;fx.push({k:'b',x:B.x,y:B.y,r:c.slamRadius,t:.3,m:.3});ring(B.x,B.y,c.slamRadius*1.25,'#fff3d2',.35);puff(B.x,B.y+20,'#b79f6d',14);snd('slam');if(!calm)G.shake=.3;if(hyp(P.x-B.x,P.y-B.y)<c.slamRadius+8)hurt(c.slamDamage,1);go('rest',.9*q)}}
  const cxr=G.ux*CFG.gateDistance,cyr=G.uy*CFG.gateDistance,e=hyp(B.x-cxr,B.y-cyr),R=c.arenaRadius-B.r;if(e>R){B.x=cxr+(B.x-cxr)*R/e;B.y=cyr+(B.y-cyr)*R/e}
 }
@@ -725,6 +731,10 @@ function sprite(k,x,y,size,hit,flip,bob=0){const s=SPR[k][hit>0?1:0],h=size*s.he
  cx.save();cx.translate(x,y+bob);if(flip)cx.scale(-1,1);cx.drawImage(s,-size/2,-h/2,size,h);cx.restore()}
 function hero(){
  cx.fillStyle='rgba(20,30,20,.3)';cx.beginPath();cx.ellipse(P.x,P.y+18,14,4.5,0,0,TAU);cx.fill();
+ // 被弾：のけぞって跳ね上がり、衝撃と汗が飛ぶ
+ if(P.ouch>0){const m=CFG.feel.hurtPose,q=1-P.ouch/m,y=P.y+20-(calm?0:Math.sin(Math.min(1,q*1.3)*Math.PI)*9);cx.save();cx.translate(P.x,y);cx.rotate(-P.dir*(calm?.12:.24*(1-q*.6)));cx.scale(HUNIT,HUNIT);drawHero(cx,heroKey,4,0,0,G.extra);cx.restore();
+  cx.lineCap='round';for(let i=0;i<7;i++){const a=i/7*TAU-.3,d=27+q*15,l=9*(1-q);cx.strokeStyle=i%2?'#fff':'#ffd95a';cx.lineWidth=3.5*(1-q)+.5;cx.beginPath();cx.moveTo(P.x+Math.cos(a)*d,y-24+Math.sin(a)*d);cx.lineTo(P.x+Math.cos(a)*(d+l),y-24+Math.sin(a)*(d+l));cx.stroke()}
+  for(const[a,b]of[[-1,30],[1,34],[-.6,42]]){cx.fillStyle='#bfe9ff';cx.fillRect(P.x+a*(16+q*20)-2,y-b-q*12+q*q*26,4,6)}return}
  if(P.inv>0&&Math.floor(P.inv*16)%2)return;
  const g=P.cargo/CFG.cargo.max;cx.save();cx.translate(P.x,P.y+20);cx.scale(HUNIT,HUNIT);drawHero(cx,heroKey,P.face,P.moving?P.walk:0,g>.6?0:g>.25?1:2,G.extra);cx.restore()
 }
@@ -848,7 +858,7 @@ function telegraph(){const c=CFG.boss;cx.fillStyle='rgba(215,45,30,.32)';cx.stro
  if(B.st=='slamAim'){cx.beginPath();cx.arc(B.tx,B.ty,c.slamRadius,0,TAU);cx.fill();cx.stroke()}
  if(B.st=='pillarAim')for(const m of B.marks){cx.beginPath();cx.arc(m.x,m.y,c.pillarRadius,0,TAU);cx.fill();cx.stroke()}
  if(B.st=='blinkAim'){cx.beginPath();cx.arc(B.tx,B.ty,B.r+8,0,TAU);cx.fill();cx.stroke()}
- if(B.st=='diveAim'){cx.beginPath();cx.arc(B.tx,B.ty,c.diveRadius,0,TAU);cx.fill();cx.stroke()}
+ if(B.st=='diveAim'){const on=B.t<=B.lock;if(on){cx.fillStyle='rgba(225,40,25,.5)';cx.lineWidth=5}cx.beginPath();cx.arc(B.tx,B.ty,c.diveRadius,0,TAU);cx.fill();cx.stroke()}
  // 突風の向き
  if(B.st=='gustAim'||B.st=='gust'){const on=B.st=='gust',t=calm?0:G.el*(on?420:120);cx.save();cx.translate(P.x,P.y);cx.rotate(Math.atan2(B.dy,B.dx));cx.strokeStyle=on?'rgba(230,240,255,.5)':'rgba(255,190,90,.85)';cx.lineWidth=on?3:4;for(let i=0;i<9;i++){const y=(i-4)*38,x=(hash(i,3)*360+t)%360-180;cx.beginPath();cx.moveTo(x-34,y);cx.lineTo(x+34,y);if(!on){cx.moveTo(x+22,y-9);cx.lineTo(x+34,y);cx.lineTo(x+22,y+9)}cx.stroke()}cx.restore()}
  if(B.st=='fanAim'){cx.beginPath();cx.arc(B.x,B.y,B.r+22,0,TAU);cx.fill();cx.stroke()}}
