@@ -193,6 +193,7 @@ const COMMON={
  weapons:{
   shuriken:{damage:14, count:[1,2,2,3,4], cooldown:[.7,.65,.55,.5,.42], pierce:[0,0,1,1,2], speed:420},
   katana:  {damage:[72,88,106,128,154], cooldown:[1.6,1.5,1.38,1.26,1.12], reach:[66,71,76,83,90], arc:[90,100,110,120,135], // reach: 届く距離 / arc: 一度に斬れる角度（度）
+            still:0.2,   // 止まっている間の攻撃速度（0.2 = +20%）
             knockback:4}, // 押し戻す力の倍率（feel.knockback の何倍か）
   staff:   {damage:9,  count:[1,2,3,4,5], radius:66, spin:3.2, hitEvery:.4},
   smoke:   {damage:[5,7,9,12,15], radius:[60,70,80,92,105], every:.5},
@@ -222,7 +223,7 @@ const GOODS={
 const SECRET={
  unlockStage:2,
  items:{
-  katana:{name:'刀',          i:'刀',k:'#8c2430',price:[10000],note:'近くの敵を斬る、高威力の武器。手裏剣の代わりに持ち込む'},
+  katana:{name:'刀',          i:'刀',k:'#8c2430',price:[10000],note:'近くの敵を斬る高威力の武器。止まると速く振る。手裏剣の代わりに持ち込む'},
   luck:  {name:'幸運のお守り',i:'運',k:'#b8860b',price:[30000],effect:0.05,note:'敵の落とす経験値が、5%の確率で2倍になる'} // effect: 確率（変えたら note も直す）
  }
 };
@@ -468,7 +469,7 @@ function soundButton(){const b=$('snd');b.onclick=()=>{AU.on=!AU.on;try{localSto
 const pct=v=>Math.round(v*100)+'%',WP=COMMON.weapons,PS=COMMON.passives,MAXUP=5;
 const UP={
  shuriken:{n:'手裏剣',i:'投',k:'#46536a',d:l=>`一番近い敵へ投げる。${WP.shuriken.count[l-1]}枚${WP.shuriken.pierce[l-1]?`・${WP.shuriken.pierce[l-1]}体貫通`:''}`},
- katana:{n:'刀',i:'刀',k:'#8c2430',d:l=>`一番近い敵のほうを斬る。威力${WP.katana.damage[l-1]}・届く距離${WP.katana.reach[l-1]}`},
+ katana:{n:'刀',i:'刀',k:'#8c2430',d:l=>`一番近い敵のほうを斬る。威力${WP.katana.damage[l-1]}・届く距離${WP.katana.reach[l-1]}。止まると速く振る`},
  staff:{n:'回し棒',i:'棒',k:'#8a5a2c',d:l=>`まわりを回って敵を打つ。${WP.staff.count[l-1]}本`},
  smoke:{n:'厄除けの煙',i:'煙',k:'#7a5a94',d:l=>`近くの敵に続けてダメージ。広さ${WP.smoke.radius[l-1]}`},
  bomb:{n:'爆竹',i:'爆',k:'#c8432f',d:l=>`敵の群れへ投げて爆発。威力${WP.bomb.damage[l-1]}`},
@@ -755,7 +756,7 @@ function moveEnemies(dt){
 }
 function attack(dt){
  const cdr=1-PS.haste*(up.haste||0),T=targets();
- let l=up.shuriken;P.cd-=dt;
+ let l=up.shuriken;P.cd-=dt*(up.katana&&!P.moving?1+WP.katana.still:1);
  if(l&&P.cd<=0){const w=WP.shuriken,t=near(P.x,P.y,330);if(t){const a=Math.atan2(t.y-P.y,t.x-P.x),n=w.count[l-1];for(let i=0;i<n;i++){const b=a+(i-(n-1)/2)*.13;shots.push({x:P.x,y:P.y,vx:Math.cos(b)*w.speed,vy:Math.sin(b)*w.speed,t:.95,pc:w.pierce[l-1],s:new Set})}P.cd=w.cooldown[l-1]*cdr;snd('throw')}}
  for(const s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.t-=dt;for(const e of T)if(e.hp>0&&!s.s.has(e)&&Math.abs(e.x-s.x)<e.r+8&&hyp(e.x-s.x,e.y-s.y)<e.r+8){strike(e,WP.shuriken.damage,'shuriken');s.s.add(e);if(e.solid||s.pc--<=0){s.t=0;break}}}
  shots=shots.filter(s=>s.t>0);
@@ -890,7 +891,7 @@ function draw(){
  if(!G.beaten&&B.st=='blinkAim')cx.globalAlpha=.4;if(!G.beaten)sprite(B.spr,B.x,B.y,SIZE[B.spr]*(B.st=='slamAim'||B.st=='diveAim'?1.08:1),B.hit,P.x<B.x,B.st=='slamAim'?-18:B.st=='diveAim'?-70*Math.min(1,B.t*5):0);
  cx.globalAlpha=1;
  // 刀の届く範囲
- if(up.katana&&mode!='over'){const w=WP.katana,l=up.katana-1,a=P.aim,h=w.arc[l]*Math.PI/360;cx.fillStyle='rgba(255,244,214,.16)';cx.strokeStyle='rgba(255,244,214,.5)';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(P.x,P.y);cx.arc(P.x,P.y,w.reach[l],a-h,a+h);cx.closePath();cx.fill();cx.beginPath();cx.arc(P.x,P.y,w.reach[l],a-h,a+h);cx.stroke()}
+ if(up.katana&&mode!='over'){const w=WP.katana,l=up.katana-1,a=P.aim,h=w.arc[l]*Math.PI/360;cx.fillStyle=P.moving?'rgba(255,244,214,.16)':'rgba(255,205,70,.24)';cx.strokeStyle=P.moving?'rgba(255,244,214,.5)':'rgba(255,205,70,.9)';cx.lineWidth=P.moving?1.5:2.5;cx.beginPath();cx.moveTo(P.x,P.y);cx.arc(P.x,P.y,w.reach[l],a-h,a+h);cx.closePath();cx.fill();cx.beginPath();cx.arc(P.x,P.y,w.reach[l],a-h,a+h);cx.stroke()}
  hero();
  if(up.staff){const n=WP.staff.count[up.staff-1];for(let i=0;i<n;i++){const a=P.spin+i*TAU/n;cx.save();cx.translate(P.x+Math.cos(a)*WP.staff.radius,P.y+Math.sin(a)*WP.staff.radius);cx.rotate(a);cx.fillStyle='#5a3718';cx.fillRect(-17,-4,34,8);cx.fillStyle='#b47a43';cx.fillRect(-15,-2,30,4);cx.restore()}}
  if(CFG.night){darkness(ox,oy);if(G.fight)telegraph()} // 予告は暗くても見える
