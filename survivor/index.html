@@ -463,7 +463,7 @@ const STAGES=[
    sweepCount:2,                                  // 体力半分以下で続けて振る回数
    chargeDamage:16, chargeSpeed:520,
    order:[5,8],                                   // 矢の号令で降る場所の数 [前半, 体力半分以下]
-   rainDamage:12, rainEvery:6,                    // 矢の雨の威力 / 号令とは別に降る間隔（秒）。1か所、依頼を受けていれば rainCount か所
+   rainDamage:12, rainEvery:[6,4],                    // 矢の雨の威力 / 号令とは別に降る間隔（秒）[依頼なし（1か所）, 依頼あり（rainCount か所）]
    open:{sweep:1.5, charge:1.2}, openBonus:0.3,   // 大振りのあとの隙（秒）と、隙の間に増えるダメージ（0.3 = +30%）
    resist:{shuriken:0.7}, crackBonus:0.3,         // 武器ごとの軽減 / 体力半分で鎧が割れたあと、すべての武器で増えるダメージ（0.3 = +30%）
    startDistance:240, arenaRadius:260,
@@ -729,7 +729,7 @@ function rainStep(dt){
  if(v&&!G.fight&&!G.beaten){const far=G.zone=='town'?0:G.zone=='road'?v.road:v.road+(1-v.road)*clamp((offRoad(P.x,P.y)-62)/300,0,1);G.vol=(G.vol??v.every*.6)-dt*far*(G.extra?1+(q.rain||0):1);
   if(G.vol<=0){G.vol=v.every*rnd(.8,1.2);const n=G.extra&&q.rainCount||v.count;for(let i=0;i<n;i++){const a=rnd(0,TAU),m=i?rnd(70,170):0;aimRain(P.x+Math.cos(a)*m,P.y+Math.sin(a)*m,v.radius,v.delay+i*.12,v.damage,0)}snd('warn');if(G.extra)voice();else if(!G.rainMsg){G.rainMsg=1;say('矢の雨だ！ 赤い円から離れろ')}}}
  // ボス戦：号令とは別に、足元へ1か所（依頼を受けていれば rainCount か所）降る（ほかの知らせが出ている間は声を重ねない）
- if(v&&G.fight&&b.rainEvery){G.bossVol=(G.bossVol??b.rainEvery)-dt;if(G.bossVol<=0){G.bossVol=b.rainEvery*rnd(.85,1.15);bossRain(G.extra&&q.rainCount||1,70,170,v.radius,v.delay,.12);snd('warn');if(G.msgT<=0)voice()}}
+ if(v&&G.fight&&b.rainEvery){const w=b.rainEvery[G.extra?1:0];G.bossVol=(G.bossVol??w)-dt;if(G.bossVol<=0){G.bossVol=w*rnd(.85,1.15);bossRain(G.extra&&q.rainCount||1,70,170,v.radius,v.delay,.12);snd('warn');if(G.msgT<=0)voice()}}
  for(const o of rain){o.t-=dt;if(o.t<=0){fx.push({k:'a',x:o.x,y:o.y,r:o.r,t:.45,m:.45});snd('arrow');if(hyp(P.x-o.x,P.y-o.y)<o.r+6)hurt(o.d,o.boss)}}
  rain=rain.filter(o=>o.t>0)}
 
