@@ -446,7 +446,8 @@ const STAGES=[
 
   request:{
    reward:2000, slow:0, fragile:0,
-   rain:0.5,              // 矢の雨が増える割合
+   rain:0.5, rainCount:5, // 矢の雨：降る回数が増える割合 / 1回に降る場所の数
+   rainSay:'逃さんぞぉぉぉぉぉ〜！！', // 引き受けたあと、矢の雨が降るたびに出る声
    taken:'形見の兜を預かった！ 矢の雨が増える',
    text:['兜の主の家族が、城下町にいる','どうか、届けてやってくれぬか','亡霊どもが兜を狙ってくるぞ']
   },
@@ -462,9 +463,9 @@ const STAGES=[
    sweepCount:2,                                  // 体力半分以下で続けて振る回数
    chargeDamage:16, chargeSpeed:520,
    order:[5,8],                                   // 矢の号令で降る場所の数 [前半, 体力半分以下]
-   rainDamage:12,
+   rainDamage:12, rainEvery:6,                    // 矢の雨の威力 / 号令とは別に、足元へ1か所降る間隔（秒）
    open:{sweep:1.5, charge:1.2}, openBonus:0.3,   // 大振りのあとの隙（秒）と、隙の間に増えるダメージ（0.3 = +30%）
-   resist:{shuriken:0.7}, resistHalf:{shuriken:0},    // 武器ごとの軽減 [鎧がある間 / 体力半分で鎧が割れたあと]
+   resist:{shuriken:0.7}, crackBonus:0.3,         // 武器ごとの軽減 / 体力半分で鎧が割れたあと、すべての武器で増えるダメージ（0.3 = +30%）
    startDistance:240, arenaRadius:260,
    underTaken:0.3
   },
@@ -699,7 +700,7 @@ function lakeShape(){if(G.lake)return G.lake;const q=[],w=CFG.lake.halfWidth,n=l
 function terrain(x,y){for(const z of G.places)if(inside(z,x,y))return z.type;if(CFG.lake&&inLake(x,y))return'ice';return roadDist(x,y)<62?'road':'field'}
 const roadUp=k=>G.zone=='road'&&!G.fight?1+CFG.road[k]:1;
 function spawnRate(x,y){const k=terrain(x,y),t=CFG.terrain[k];return k=='field'?t.perSecond+(t.perSecondFar-t.perSecond)*clamp((offRoad(x,y)-62)/(t.farDistance-62),0,1):t.perSecond}
-const say=(m,t=2.2)=>{G.msg=m;G.msgT=t};
+const say=(m,t=2.2,c='#fff3d2')=>{G.msg=m;G.msgT=t;G.msgC=c};
 
 /* ---------- 夜の明かり ---------- */
 // 石灯籠：街道の左右に交互に立つ。茶屋への脇道と、関所の先にも少しある
@@ -722,9 +723,11 @@ function nightStep(dt){const N=CFG.night,z=CFG.terrain[G.zone],low=G.fight&&B.hp
 // (x, y) に予告の円を出し、t 秒後に矢を降らせる
 const aimRain=(x,y,r,t,d,boss)=>rain.push({x,y,r,t,m:t,d,boss});
 function rainStep(dt){
- const v=CFG.volley;
- if(v&&!G.fight&&!G.beaten){const far=G.zone=='town'?0:G.zone=='road'?v.road:v.road+(1-v.road)*clamp((offRoad(P.x,P.y)-62)/300,0,1);G.vol=(G.vol??v.every*.6)-dt*far*(G.extra?1+(CFG.request.rain||0):1);
-  if(G.vol<=0){G.vol=v.every*rnd(.8,1.2);for(let i=0;i<v.count;i++){const a=rnd(0,TAU),q=i?rnd(70,170):0;aimRain(P.x+Math.cos(a)*q,P.y+Math.sin(a)*q,v.radius,v.delay+i*.12,v.damage,0)}snd('warn');if(!G.rainMsg){G.rainMsg=1;say('矢の雨だ！ 赤い円から離れろ')}}}
+ const v=CFG.volley,b=CFG.boss,q=CFG.request,voice=()=>{if(G.extra&&q.rainSay)say(q.rainSay,1.5,'#ff8d7a')};
+ if(v&&!G.fight&&!G.beaten){const far=G.zone=='town'?0:G.zone=='road'?v.road:v.road+(1-v.road)*clamp((offRoad(P.x,P.y)-62)/300,0,1);G.vol=(G.vol??v.every*.6)-dt*far*(G.extra?1+(q.rain||0):1);
+  if(G.vol<=0){G.vol=v.every*rnd(.8,1.2);const n=G.extra&&q.rainCount||v.count;for(let i=0;i<n;i++){const a=rnd(0,TAU),m=i?rnd(70,170):0;aimRain(P.x+Math.cos(a)*m,P.y+Math.sin(a)*m,v.radius,v.delay+i*.12,v.damage,0)}snd('warn');if(G.extra)voice();else if(!G.rainMsg){G.rainMsg=1;say('矢の雨だ！ 赤い円から離れろ')}}}
+ // ボス戦：号令とは別に、飛脚の足元へ1か所ずつ降る（ほかの知らせが出ている間は声を重ねない）
+ if(v&&G.fight&&b.rainEvery){G.bossVol=(G.bossVol??b.rainEvery)-dt;if(G.bossVol<=0){G.bossVol=b.rainEvery*rnd(.85,1.15);aimRain(P.x,P.y,v.radius,v.delay,b.rainDamage,1);snd('warn');if(G.msgT<=0)voice()}}
  for(const o of rain){o.t-=dt;if(o.t<=0){fx.push({k:'a',x:o.x,y:o.y,r:o.r,t:.45,m:.45});snd('arrow');if(hyp(P.x-o.x,P.y-o.y)<o.r+6)hurt(o.d,o.boss)}}
  rain=rain.filter(o=>o.t>0)}
 
@@ -762,9 +765,9 @@ const puff=(x,y,c,n)=>{for(let i=0;i<n&&fx.length<160;i++){const a=rnd(0,TAU),v=
 // guard: 盾で減らす割合。ボスは武器ごとの耐性を使う
 function strike(e,d,by,guard=0){
  if(e.hp<=0||e.boss&&!G.fight)return;
- if(e.boss){const w=e.crack?CFG.boss.resistHalf:CFG.boss.resist;guard=w&&w[by]||0;if(e.gap&&e.st=='rest')d*=1+CFG.boss.openBonus}
+ if(e.boss){const w=CFG.boss.resist;guard=w&&w[by]||0;if(e.crack)d*=1+CFG.boss.crackBonus;if(e.gap&&e.st=='rest')d*=1+CFG.boss.openBonus}
  d*=(1-guard)*(1+CFG.player.damagePerLevel*(P.lv-1))*(1+PS.power*(up.power||0))*roadUp('damage');
- e.hp-=d;e.hit=.09;if(e.boss&&CFG.boss.resistHalf&&!e.crack&&e.hp>0&&e.hp<e.mhp/2)crackArmor();const big=d>=40;num(e.x,e.y-e.r,d<1?d.toFixed(1):Math.round(d),guard>=.5?'#a9b3c4':big?'#ffd95a':'#fff',big?19:guard>=.5?12:14);
+ e.hp-=d;e.hit=.09;if(e.boss&&CFG.boss.crackBonus&&!e.crack&&e.hp>0&&e.hp<e.mhp/2)crackArmor();const big=d>=40;num(e.x,e.y-e.r,d<1?d.toFixed(1):Math.round(d),guard>=.5?'#a9b3c4':big?'#ffd95a':'#fff',big?19:guard>=.5?12:14);
  if(!e.boss&&!e.solid&&CFG.feel.knockback){const dx=e.x-P.x,dy=e.y-P.y,q=hyp(dx,dy)||1,k=CFG.feel.knockback*(WP[by]&&WP[by].knockback||1)*Math.min(1,14/e.r);e.x+=dx/q*k;e.y+=dy/q*k}
  if(e.hp>0)return snd(e.solid||guard>=.5?'clank':'hit');
  if(e.boss)return beat();
@@ -775,7 +778,7 @@ function strike(e,d,by,guard=0){
  // 地面に残る数が上限を超えたら、画面の外で一番遠い経験値から片付ける（倒した場所には必ず落とす）
  if(gems.length>CFG.maxGems){let far=-1,m=hyp(VW,VH)**2;gems.forEach((g,i)=>{const d=(g.x-P.x)**2+(g.y-P.y)**2;if(!g.heal&&!g.fast&&d>m){m=d;far=i}});if(far>=0)gems.splice(far,1)}
 }
-function crackArmor(){B.crack=1;B.spr+='2';say('鎧が割れた！ 手裏剣が効くぞ',2.6);snd('crack');puff(B.x,B.y,'#e94c54',18);puff(B.x,B.y,'#f2c84b',10);ring(B.x,B.y,90,'#fff3d2',.5);if(!calm)G.shake=.4}
+function crackArmor(){B.crack=1;B.spr+='2';say('鎧が割れた！ダメージが通りやすくなった！',2.6);snd('crack');puff(B.x,B.y,'#e94c54',18);puff(B.x,B.y,'#f2c84b',10);ring(B.x,B.y,90,'#fff3d2',.5);if(!calm)G.shake=.4}
 function beat(){G.fight=0;G.beaten=1;foes=[];rain=[];B.st='dead';puff(B.x,B.y,'#e5b23c',50);for(const q of[70,130,200])ring(B.x,B.y,q,'#fff3d2',.4+q/300);fx.push({k:'s',s:B.spr,x:B.x,y:B.y,t:.5,m:.5});G.stop=CFG.feel.hitStop*3;G.slow=CFG.feel.bossSlow;G.white=calm?0:.6;G.shake=calm?0:.6;snd('beat');say('関所を突破！ 目的地へ急げ',3)}
 function near(x,y,max,skip){let b=null,m=max*max;for(const e of targets()){if(skip&&skip.has(e))continue;const d=(e.x-x)**2+(e.y-y)**2;if(d<m){m=d;b=e}}return b}
 const targets=()=>G.fight?[B]:E;
@@ -1019,7 +1022,7 @@ function draw(){
  if(G.white>0){cx.fillStyle=`rgba(255,248,225,${Math.min(.75,G.white)})`;cx.fillRect(0,0,VW,VH)}
  // 体力が3割を切ったら画面のふちを赤くする
  if(P.hp>0&&P.hp<P.mhp*.3){const g=cx.createRadialGradient(VW/2,VH/2,VW*.42,VW/2,VH/2,VH*.66);g.addColorStop(0,'rgba(200,40,30,0)');g.addColorStop(1,`rgba(200,40,30,${calm?.4:.36+.14*Math.sin(G.el*6)})`);cx.fillStyle=g;cx.fillRect(0,0,VW,VH)}
- if(G.msgT>0){cx.textAlign='center';cx.lineJoin='round';cx.globalAlpha=Math.min(1,G.msgT*2);cx.font='700 21px "Hiragino Mincho ProN","Yu Mincho",serif';cx.lineWidth=6;cx.strokeStyle='#1b2536';const my=Math.min(hudBottom+CFG.minimap.height+54,VH*.57-44);cx.strokeText(G.msg,VW/2,my);cx.fillStyle='#fff3d2';cx.fillText(G.msg,VW/2,my);cx.globalAlpha=1}
+ if(G.msgT>0){cx.textAlign='center';cx.lineJoin='round';cx.globalAlpha=Math.min(1,G.msgT*2);cx.font='700 21px "Hiragino Mincho ProN","Yu Mincho",serif';cx.lineWidth=6;cx.strokeStyle='#1b2536';const my=Math.min(hudBottom+CFG.minimap.height+54,VH*.57-44);const mw=cx.measureText(G.msg).width;if(mw>VW-24)cx.font=cx.font.replace(/[\d.]+px/,21*(VW-24)/mw+'px');cx.strokeText(G.msg,VW/2,my);cx.fillStyle=G.msgC||'#fff3d2';cx.fillText(G.msg,VW/2,my);cx.globalAlpha=1}
  if(mode!='title')if(!G.fight)drawMap();
  if(joy.on){cx.fillStyle='rgba(255,255,255,.2)';cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=2;cx.beginPath();cx.arc(joy.ox,joy.oy,46,0,TAU);cx.fill();cx.stroke();cx.fillStyle='rgba(255,255,255,.75)';cx.beginPath();cx.arc(joy.ox+joy.x*46,joy.oy+joy.y*46,19,0,TAU);cx.fill()}
 }
@@ -1169,7 +1172,7 @@ function choose(k){
  mode='play';hide();snd('pick');ring(P.x,P.y,90,'#ffd95a',.5);puff(P.x,P.y,'#ffd95a',14);if(pend>0)levelUp();hud()}
 function offer(){
  mode='offer';snd('talk');const q=CFG.request;
- show(`<div class="talk"><canvas id="npc" width="37" height="46"></canvas><div class="bub">${q.text.join('<br>')}</div></div><dl><dt>届けたときの報酬</dt><dd>+${q.reward}${CFG.reward.unit}</dd>${q.slow?`<dt>移動の速さ</dt><dd>-${pct(q.slow)}</dd>`:''}${q.fragile?`<dt>荷物の傷みやすさ</dt><dd>+${pct(q.fragile)}</dd>`:''}${q.light?`<dt>明かりの広さ</dt><dd>+${pct(q.light)}</dd>`:''}${q.lure?`<dt>寄ってくる敵</dt><dd>+${pct(q.lure)}</dd>`:''}${q.rain?`<dt>矢の雨</dt><dd>+${pct(q.rain)}</dd>`:''}</dl><button class="main" id="yes">引き受ける</button><button class="sub" id="no">今回は断る</button>`);
+ show(`<div class="talk"><canvas id="npc" width="37" height="46"></canvas><div class="bub">${q.text.join('<br>')}</div></div><dl><dt>届けたときの報酬</dt><dd>+${q.reward}${CFG.reward.unit}</dd>${q.slow?`<dt>移動の速さ</dt><dd>-${pct(q.slow)}</dd>`:''}${q.fragile?`<dt>荷物の傷みやすさ</dt><dd>+${pct(q.fragile)}</dd>`:''}${q.light?`<dt>明かりの広さ</dt><dd>+${pct(q.light)}</dd>`:''}${q.lure?`<dt>寄ってくる敵</dt><dd>+${pct(q.lure)}</dd>`:''}${q.rain?`<dt>矢の雨</dt><dd>+${pct(q.rain)}・${CFG.volley.count}→${q.rainCount}か所</dd>`:''}</dl><button class="main" id="yes">引き受ける</button><button class="sub" id="no">今回は断る</button>`);
  person($('npc').getContext('2d'),18,26,LOOK[CFG.look].npc);const t0=performance.now(),go=v=>()=>{if(mode=='offer'&&performance.now()-t0>250)answer(v)};$('yes').onclick=go(1);$('no').onclick=go(0)}
 function answer(yes){mode='play';hide();if(yes){G.extra=1;snd('take');ring(P.x,P.y,80,'#ffd95a',.5);say(CFG.request.taken)}else snd('tap');hud()}
 function pauseGame(){if(mode!='play')return;mode='pause';snd('tap');show(`<h2>一時停止</h2><canvas id="bigmap"></canvas><button class="main" id="rs">続ける</button><button class="sub" id="snd">${soundLabel()}</button><div class="two"><button class="sub" id="rt">やり直す</button><button class="sub" id="sel">問屋に戻る</button></div>`);soundButton();{const w=240,h=Math.min(260,Math.max(150,innerHeight-330)),c=$('bigmap'),m=mapBase(w,h,2);c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.drawImage(m.img,0,0);g.scale(2,2);mapDot(g,m,w,h,0,0,6)}$('rs').onclick=resume;$('rt').onclick=start;$('sel').onclick=()=>{snd('tap');home()}}
