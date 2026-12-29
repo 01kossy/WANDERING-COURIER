@@ -268,7 +268,7 @@ const FEAT_RULE={fast:120}; // 韋駄天に必要な残り秒数
 const STAGES=[
  {
   name:'はじめての街道', note:'まずはここから。稼ぎやすく、道も短い', look:'green', goalName:'隣町',
-  guide:['道を外れるほど敵が多く、早く強くなれる','森や岩場には強敵が出る','宿場町に寄ると、追加の依頼を受けられる'],
+  guide:['道を外れるほど敵が多く、早く強くなれる','森や岩場では、山賊が荷物を狙ってくる','宿場町に寄ると、追加の依頼を受けられる'],
   // ---- 初めての人への案内（書かなければ出ない）。{lv} は推奨レベル、{n} はあと何レベルか ----
   tutorial:{
    lead:'敵を倒してレベルを上げてから<br>ボスへ挑もう！',
@@ -287,13 +287,18 @@ const STAGES=[
    overLevel:0.2          // ボスの推奨レベルを超えると、1レベルごとに必要な経験値がさらに +20%
   },
 
+  // ---- このステージだけの敵の強さ（書いた項目だけ、共通の数値と入れ替わる） ----
+  tune:{
+   bandit:{damage:1, cargoDamage:18} // 山賊は荷物を狙う。cargoDamage: 当たったとき荷物が傷む量（書かなければ 体力へのダメージ*damageRate）
+  },
+
   // ---- 地形（perSecond: 1秒に出る敵の数 / enemies: 出る敵と出やすさ / mark: マップの文字 / warn: 入ったときの警告） ----
   terrain:{
    road:  {name:'街道', perSecond:1.2, enemies:{slime:8,bat:2}},
    field: {name:'草原', perSecond:2.2, perSecondFar:5.2, farDistance:600, // 道から離れるほど増え、farDistanceで最大
            enemies:{slime:9,bat:5,goblin:4}},
-   forest:{name:'森', mark:'森', warn:'森に入った 山賊に注意', perSecond:3.4, enemies:{goblin:5,bandit:6,oni:1}},
-   rock:  {name:'鬼の岩場', mark:'岩', warn:'鬼の岩場だ 強敵に注意', perSecond:3.0, enemies:{bandit:3,oni:5}},
+   forest:{name:'森', mark:'森', warn:'山賊が荷物を狙っているぞ！', perSecond:3.4, enemies:{goblin:7,bandit:5,oni:1}},
+   rock:  {name:'鬼の岩場', mark:'岩', warn:'山賊が荷物を狙っているぞ！', perSecond:3.0, enemies:{goblin:1,bandit:2,oni:5}},
    town:  {name:'宿場町', mark:'町', perSecond:0.6, enemies:{slime:1}}
   },
   // along: 出発地点からの道のり / side: 道からの距離（＋と－で道の反対側。左右は毎回入れ替わる）/ radius: 広さ
@@ -562,7 +567,7 @@ const STAGES=[
 
 /* ============================================================ ここから下はゲーム本体 */
 let CFG,stage=0;
-const setStage=i=>{stage=i;CFG={...COMMON,...STAGES[i]}};
+const setStage=i=>{stage=i;CFG={...COMMON,...STAGES[i]};if(CFG.tune){CFG.enemies={...CFG.enemies};for(const k in CFG.tune)CFG.enemies[k]={...CFG.enemies[k],...CFG.tune[k]}}};
 setStage(0);
 const $=id=>document.getElementById(id),cv=$('c'),cx=cv.getContext('2d');
 const TAU=Math.PI*2,VW=400,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot;
@@ -873,12 +878,13 @@ function input(){let x=(keys.r||0)-(keys.l||0),y=(keys.d||0)-(keys.u||0);if(joy.
 
 /* ---------- ダメージ ---------- */
 const lack=()=>Math.max(0,CFG.boss.recommendedLevel-P.lv);
-function hurt(d,boss){
+function hurt(d,boss,cargo=d*CFG.cargo.damageRate){
+ const had=P.cargo;
  if(P.inv>0||mode!='play')return;
- if(boss)d*=1+CFG.boss.underTaken*lack();
+ if(boss){d*=1+CFG.boss.underTaken*lack();cargo=d*CFG.cargo.damageRate}
  const cord=SAVE.cord>0;if(cord){SAVE.cord=0;save();say('荷固めの紐が荷物を守った！');ring(P.x,P.y,46,'#ffd95a')}
- P.hp=Math.max(0,P.hp-d);if(!cord)P.cargo=Math.max(0,P.cargo-d*CFG.cargo.damageRate*Math.max(0,1-PS.pack*(up.pack||0))*(G.extra?1+CFG.request.fragile:1)*(1-gear('frame')));
- P.inv=CFG.player.invincible;P.ouch=CFG.feel.hurtPose;G.flash=.17;G.shake=calm?0:.22;G.stop=CFG.feel.hitStop;num(P.x,P.y-52,Math.round(d),'#ff7a66',19);snd('hurt');
+ P.hp=Math.max(0,P.hp-d);if(!cord)P.cargo=Math.max(0,P.cargo-cargo*Math.max(0,1-PS.pack*(up.pack||0))*(G.extra?1+CFG.request.fragile:1)*(1-gear('frame')));
+ P.inv=CFG.player.invincible;P.ouch=CFG.feel.hurtPose;G.flash=.17;G.shake=calm?0:.22;G.stop=CFG.feel.hitStop;num(P.x,P.y-52,Math.round(d),'#ff7a66',19);if(cargo>d&&had>P.cargo)num(P.x,P.y-74,'荷物-'+Math.round(had-P.cargo),'#ffc46b',19);snd('hurt');
  puff(P.x-P.dir*12,P.y,'#c99a5a',5);if(!calm)$('hpB').closest('.bars').animate([{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'none'}],{duration:220});
  cargoCrack();
 }
@@ -980,7 +986,7 @@ function moveEnemies(dt){
   const go=e.bow?bowStep(e,d,dx,dy,dt):c.splash?splashStep(e,d,dt):1;e.x+=dx/d*e.sp*go*dt;e.y+=dy/d*e.sp*go*dt;e.hit-=dt;
   if(e.shield){const t=Math.atan2(dy,dx)-e.dir,v=Math.atan2(Math.sin(t),Math.cos(t)),m=e.shield.turn*dt;e.dir+=clamp(v,-m,m);if(!G.tipMsg&&d<150){G.tipMsg=1;say(CFG.enemies[e.k].tip)}}
   e.sc-=dt;e.w+=dt*7;
-  if(d<e.r+11)hurt(e.dmg);
+  if(d<e.r+11)hurt(e.dmg,0,c.cargoDamage);
   if(e.solid){const q=hyp(P.x-e.x,P.y-e.y)||1,m=e.r+12;if(q<m){P.x=e.x+(P.x-e.x)/q*m;P.y=e.y+(P.y-e.y)/q*m}if(!G.blockMsg&&q<170){G.blockMsg=1;say(`${CFG.enemies[e.k].name}だ！ 回り込もう`)}}}
  for(let i=0;i<E.length;i++)for(let j=i+1;j<E.length;j++){const a=E[i],b=E[j],dx=b.x-a.x,dy=b.y-a.y,m=(a.r+b.r)*.85;if(Math.abs(dx)<m&&Math.abs(dy)<m){const d=hyp(dx,dy)||.1;if(d<m){const p=(m-d)/d*.25;a.x-=dx*p;a.y-=dy*p;b.x+=dx*p;b.y+=dy*p}}}
 }
