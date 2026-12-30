@@ -146,6 +146,7 @@ dt{color:#6f6350}dd{margin:0;text-align:right;font-weight:700;font-variant-numer
    まだ読んでいないお知らせがあれば、ページを開いたときに1回だけ出る。問屋の「お知らせ」からいつでも読める
    ============================================================ */
 const NEWS=[
+ {at:'2026/12/31 23:00', text:'ステージ1・2の山賊の体力を減らしました。'},
  {at:'2026/12/31 07:07', text:'ステージ7「霧の都」を追加しました。'},
  {at:'2026/12/31 07:07', text:'手裏剣を見直しました。離れた敵ほど威力が下がり、枚数と貫通も減りました。'},
  {at:'2026/12/31 07:07', text:'居合は、動いてもためた力が残るようになりました。'},
@@ -375,7 +376,7 @@ const STAGES=[
 
   // ---- このステージだけの敵の強さ（書いた項目だけ、共通の数値と入れ替わる） ----
   tune:{
-   bandit:{damage:1, cargoDamage:18} // 山賊は荷物を狙う。cargoDamage: 当たったとき荷物が傷む量（書かなければ 体力へのダメージ*damageRate）
+   bandit:{hp:40, damage:1, cargoDamage:18} // 山賊は荷物を狙う。cargoDamage: 当たったとき荷物が傷む量（書かなければ 体力へのダメージ*damageRate）
   },
 
   // ---- 地形（perSecond: 1秒に出る敵の数 / enemies: 出る敵と出やすさ / mark: マップの文字 / warn: 入ったときの警告） ----
@@ -434,7 +435,7 @@ const STAGES=[
   xp:{base:3, linear:2, square:1.2, overLevel:0.2},
 
   tune:{
-   bandit:{damage:1, cargoDamage:18} // 山賊は荷物を狙う（ステージ1と同じ）
+   bandit:{hp:40, damage:1, cargoDamage:18} // 山賊は荷物を狙う（ステージ1と同じ）
   },
 
   terrain:{
