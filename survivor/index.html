@@ -146,6 +146,7 @@ dt{color:#6f6350}dd{margin:0;text-align:right;font-weight:700;font-variant-numer
    まだ読んでいないお知らせがあれば、ページを開いたときに1回だけ出る。問屋の「お知らせ」からいつでも読める
    ============================================================ */
 const NEWS=[
+ {at:'2026/12/31 08:05', text:'ステージ1の山賊の体力を減らし、ボスの踏みつけを少し遅くしました。'},
  {at:'2026/12/31 07:07', text:'ステージ7「霧の都」を追加しました。'},
  {at:'2026/12/31 07:07', text:'手裏剣を見直しました。離れた敵ほど威力が下がり、枚数と貫通も減りました。'},
  {at:'2026/12/31 07:07', text:'居合は、動いてもためた力が残るようになりました。'},
@@ -375,7 +376,7 @@ const STAGES=[
 
   // ---- このステージだけの敵の強さ（書いた項目だけ、共通の数値と入れ替わる） ----
   tune:{
-   bandit:{damage:1, cargoDamage:18} // 山賊は荷物を狙う。cargoDamage: 当たったとき荷物が傷む量（書かなければ 体力へのダメージ*damageRate）
+   bandit:{hp:40, damage:1, cargoDamage:18} // 山賊は荷物を狙う。cargoDamage: 当たったとき荷物が傷む量（書かなければ 体力へのダメージ*damageRate）
   },
 
   // ---- 地形（perSecond: 1秒に出る敵の数 / enemies: 出る敵と出やすさ / mark: マップの文字 / warn: 入ったときの警告） ----
@@ -412,7 +413,7 @@ const STAGES=[
    recommendedLevel:9,    // 推奨レベル（画面に常に表示）
    hp:3600, speed:62,
    contactDamage:7, chargeDamage:12, slamDamage:11, bulletDamage:6,
-   chargeSpeed:440, slamRadius:92,
+   chargeSpeed:440, slamRadius:92, slamAim:1, // slamAim: 踏みつけの赤い円が出てから落ちるまでの秒数（体力半分以下では 3/4 になる）
    startDistance:240,     // この距離まで近づくと戦闘開始
    arenaRadius:260,       // 戦闘中に動ける広さ
    // 推奨レベルに足りないとき、1レベルごとの補正
@@ -1408,7 +1409,7 @@ function bossAI(dt){
  const gap=t=>{go('rest',t);B.gap=1;num(B.x,B.y-B.r-34,'隙あり！','#ffd95a',20)};
  if(d<B.r+12&&B.st!='slamAim'&&B.st!='diveAim'&&B.st!='haloAim'&&B.st!='splitAim'&&!B.under)hurt(c.contactDamage,1);
  if(B.st=='rest'){if(B.t<=0)go('walk',1.1*q)}
- else if(B.st=='walk'){const w=G.waves&&G.waves.length&&waveLanes().length?0:c.keepAway&&d<c.keepAway?-1:c.keepAway&&d<c.keepAway+25?0:1,v=B.held>0?1-WP.shikigami.boss:1;B.x+=dx/d*c.speed/q*w*dt*v;B.y+=dy/d*c.speed/q*w*dt*v;if(B.t<=0&&!(G.waves&&G.waves.length&&waveLanes().length)){const L=q<1&&c.movesLow||c.moves,k=L[B.n++%L.length];go(k+'Aim',AIM[k]*q*(c.aim||1));B.tx=P.x;B.ty=P.y;
+ else if(B.st=='walk'){const w=G.waves&&G.waves.length&&waveLanes().length?0:c.keepAway&&d<c.keepAway?-1:c.keepAway&&d<c.keepAway+25?0:1,v=B.held>0?1-WP.shikigami.boss:1;B.x+=dx/d*c.speed/q*w*dt*v;B.y+=dy/d*c.speed/q*w*dt*v;if(B.t<=0&&!(G.waves&&G.waves.length&&waveLanes().length)){const L=q<1&&c.movesLow||c.moves,k=L[B.n++%L.length];go(k+'Aim',(k=='slam'&&c.slamAim||AIM[k])*q*(c.aim||1));B.tx=P.x;B.ty=P.y;
   B.gap=0;
   if(k=='wave'){B.marks=[];let g=along(P)-CFG.gateDistance;for(let i=0;i<c.waveRows[q<1?1:0];i++){g=clamp(g+rnd(50,105)*(Math.random()<.5?-1:1),-150,150);B.marks.push(g)}}
   if(k=='smash'){B.t=c.smashAim[q<1?1:0];const a=rnd(0,TAU);B.marks=[{x:P.x,y:P.y},{x:P.x+P.vx*.5+Math.cos(a)*70,y:P.y+P.vy*.5+Math.sin(a)*70}]}
