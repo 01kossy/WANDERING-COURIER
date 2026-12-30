@@ -148,6 +148,8 @@ dt{color:#6f6350}dd{margin:0;text-align:right;font-weight:700;font-variant-numer
 const NEWS=[
  {at:'2026/12/30 23:00', text:'道の外に「小判狸」が現れるようになりました。倒した狸は「戦績・実績」の図鑑に載ります。'},
  {at:'2026/12/30 23:00', text:'問屋に「技」を追加しました。撒菱・式神へのスキルの入れ替えと、奥義が使えます。'},
+ {at:'2026/12/30 23:00', text:'推奨レベルより低いときに、ボスから受けるダメージの増え方を半分にしました。'},
+ {at:'2026/12/30 23:00', text:'ステージ2の山賊が荷物を狙うようになり、ステージ6の火の玉・火鼠・溶岩蛙の火の弾が強くなりました。'},
  {at:'2026/12/30 13:14', text:'ステージ6「火の山」を追加しました。'},
  {at:'2026/12/30 11:33', text:'止まって斬ったときの刀の威力を上方修正しました（+15%）。'},
  {at:'2026/12/30 11:33', text:'ステージ5のボスに、手裏剣が効きすぎないようにしました。'},
@@ -209,10 +211,10 @@ const COMMON={
   otako: {name:'大入道蛸', hp:270,speed:48, damage:15, xp:19, heavy:true},
   funayurei:{name:'舟幽霊',hp:120,speed:46, damage:6,  xp:7,  heavy:true, tip:'舟幽霊の水たまりは足が遅くなる！',
           splash:{range:230, every:3.4, delay:0.9, radius:46, last:5, slow:0.5}}, // 柄杓の水。delay: 予告の秒数 / last: 水たまりが残る秒数 / slow: 遅くなる割合
-  hinotama:{name:'火の玉', hp:16, speed:52, damage:4,  xp:1, fire:true},   // fire: 当たると荷物に火がつく
-  hinezumi:{name:'火鼠',   hp:22, speed:92, damage:5,  xp:3},
+  hinotama:{name:'火の玉', hp:16, speed:52, damage:6,  xp:1, fire:true},   // fire: 当たると荷物に火がつく
+  hinezumi:{name:'火鼠',   hp:22, speed:92, damage:7,  xp:3},
   yogaeru:{name:'溶岩蛙',  hp:50, speed:46, damage:7,  xp:5,
-          bow:{range:190, every:4.4, aim:0.8, speed:175, damage:5, fire:true}}, // 離れたところから火を吐く
+          bow:{range:190, every:4.4, aim:0.8, speed:175, damage:7, fire:true}}, // 離れたところから火を吐く
   akaoni:{name:'赤鬼',     hp:270,speed:48, damage:16, xp:20, heavy:true},
   kayaku:{name:'火薬岩',   hp:240,speed:0,  damage:0,  xp:7,  heavy:true, solid:true, tip:'火薬岩だ！ 壊すと爆発するぞ',
           blast:{delay:1.1, radius:84, damage:24, hit:110}}, // 壊れてから爆発するまでの秒数 / 広さ / 飛脚へのダメージ / 敵へのダメージ
@@ -400,7 +402,7 @@ const STAGES=[
    startDistance:240,     // この距離まで近づくと戦闘開始
    arenaRadius:260,       // 戦闘中に動ける広さ
    // 推奨レベルに足りないとき、1レベルごとの補正
-   underTaken:0.2         // 受けるダメージ +20%（与えるダメージは下がらない）
+   underTaken:0.1         // 受けるダメージ +10%（与えるダメージは下がらない）
    // resist:{shuriken:0.7} のように書くと、その武器のダメージを減らせる（0.7 = -70%。shuriken / katana / staff / smoke / bomb）
   },
 
@@ -417,10 +419,14 @@ const STAGES=[
 
   xp:{base:3, linear:2, square:1.2, overLevel:0.2},
 
+  tune:{
+   bandit:{damage:1, cargoDamage:18} // 山賊は荷物を狙う（ステージ1と同じ）
+  },
+
   terrain:{
    road:  {name:'雪道', perSecond:1.2, enemies:{yukinko:8,bat:2}},
    field: {name:'雪原', perSecond:2.0, perSecondFar:4.6, farDistance:600, enemies:{yukinko:9,wolf:4}},
-   forest:{name:'雪の森', mark:'森', warn:'雪の森だ 狼の群れに注意', perSecond:3.2, enemies:{wolf:6,bandit:5,hyouki:1}},
+   forest:{name:'雪の森', mark:'森', warn:'山賊が荷物を狙っているぞ！', perSecond:3.2, enemies:{wolf:9,bandit:2,hyouki:1}},
    ice:   {name:'凍った湖', mark:'氷', warn:'凍った湖だ 足がすべる', perSecond:2.6, enemies:{yukinko:5,wolf:3,hyouki:2},
            slip:3},       // すべりやすさ（小さいほど止まりにくい）
    town:  {name:'湯治場', mark:'湯', perSecond:0.6, enemies:{yukinko:1}}
@@ -446,7 +452,7 @@ const STAGES=[
    contactDamage:8, bulletDamage:8,
    pillarDamage:13, pillarRadius:50, pillarCount:3, // 氷柱（体力半分以下で +2本）
    startDistance:240, arenaRadius:260,
-   underTaken:0.2
+   underTaken:0.1
   },
 
   reward:{base:1500, perSecond:12, first:2000, unit:'文'}
@@ -504,7 +510,7 @@ const STAGES=[
    diveCount:3,                           // 体力半分以下で続けて落ちてくる回数
    gustPush:105, gustTime:1.5, gustEvery:0.2, // 突風の強さ・長さ（秒）・羽根が飛んでくる間隔（秒）
    startDistance:240, arenaRadius:260,
-   underTaken:0.3
+   underTaken:0.15
   },
 
   reward:{base:2000, perSecond:18, first:3000, unit:'文'}
@@ -563,7 +569,7 @@ const STAGES=[
    open:{sweep:1.5, charge:1.2}, openBonus:0.3,   // 大振りのあとの隙（秒）と、隙の間に増えるダメージ（0.3 = +30%）
    resist:{shuriken:0.7}, crackBonus:0.3,         // 武器ごとの軽減 / 体力半分で鎧が割れたあと、すべての武器で増えるダメージ（0.3 = +30%）
    startDistance:240, arenaRadius:260,
-   underTaken:0.3
+   underTaken:0.15
   },
 
   reward:{base:2500, perSecond:22, first:5000, unit:'文'}
@@ -627,7 +633,7 @@ const STAGES=[
    open:{sink:1.4}, openBonus:0.3,                // 飛び出したあとの隙（秒）と、隙の間に増えるダメージ
    shrink:45,                                     // 体力半分以下で、足場の輪が狭くなる距離
    startDistance:240, arenaRadius:260,
-   underTaken:0.3
+   underTaken:0.15
   },
 
   reward:{base:3000, perSecond:26, first:8000, unit:'文'}
@@ -690,7 +696,7 @@ const STAGES=[
    open:{roll:2}, openBonus:0.3,                   // 走り終えたあとの隙（秒）と、隙の間に増えるダメージ
    springs:[-160,160],                             // 土俵の中の湧き水の場所（街道からの距離）
    startDistance:240, arenaRadius:260,
-   underTaken:0.3
+   underTaken:0.15
   },
 
   reward:{base:3500, perSecond:30, first:12000, unit:'文'}
