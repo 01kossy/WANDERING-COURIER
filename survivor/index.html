@@ -77,7 +77,13 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .rec{margin-top:8px;padding:8px 12px;border-radius:9px;background:#fffaf0;text-align:left;font-size:13px}.rec h3{margin:0 0 4px;font-size:14.5px;display:flex;justify-content:space-between}.rec h3 small{color:var(--red)}.rec div{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.rec span{display:block;font-size:11px;color:#6f6350}.rec b{font-variant-numeric:tabular-nums}
 .news{margin-top:12px;text-align:left}.news div{margin-top:7px;padding:8px 12px;border-radius:9px;background:#fffaf0;font-size:14px;font-weight:700;line-height:1.5}.news small{display:flex;justify-content:space-between;font-size:11.5px;font-weight:400;color:#6f6350;font-variant-numeric:tabular-nums}.news small b{padding:0 7px;border-radius:4px;background:var(--red);color:#fff;font-size:10.5px}
 @media(max-height:600px){.news div{margin-top:5px;padding:5px 10px;font-size:13px;line-height:1.4}}@media(max-height:520px){.news div:nth-child(n+4){display:none}}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two.three{grid-template-columns:repeat(3,1fr);gap:6px}.three .sub{padding:0 2px;font-size:13px}.sub[aria-disabled=true]{opacity:.55}
+#name{min-width:0}.purse #name{display:flex;align-items:center;gap:7px;min-height:36px;margin:-3px 8px -3px -8px;padding:0 8px;border-radius:7px;background:none;font-weight:700}.purse #name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.purse #name i{flex:none;padding:2px 6px;border-radius:5px;background:#dccfb2;font-style:normal;font-size:11px}.purse:has(#name){align-items:center}.purse b{white-space:nowrap}
+#nm{display:block;width:100%;height:52px;padding:0 12px;border:2px solid #b8a57c;border-radius:9px;background:#fff;color:var(--ink);font:700 20px sans-serif;text-align:center;-webkit-user-select:text;user-select:text;touch-action:auto}#nm:focus{outline:3px solid var(--gold)}
+.rh{margin:16px 0 0;font-size:16px;display:flex;justify-content:space-between;align-items:baseline}.rh small{font-size:11.5px;font-weight:400;color:#6f6350}
+.rank{list-style:none;margin:6px 0 0;padding:0;text-align:left}.rank li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:5px;padding:5px 10px;border-radius:8px;background:#fffaf0}.rank i{font:700 15px "Hiragino Mincho ProN","Yu Mincho",serif;text-align:center}.rank b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank small{display:block;font-size:11px;color:#6f6350}.rank strong{font-size:16px;color:var(--red);font-variant-numeric:tabular-nums}.rank .now{background:#f7e3b5;box-shadow:inset 0 0 0 2px var(--gold)}
+#wr{min-height:60px}.rh+.tabs{margin-top:6px}#wr .note b,#wn b{color:var(--red);font-size:15px}.tabs+.rank,#wr{margin-top:8px}
+.pay.run{border:0;padding-top:2px}.pay .new{display:inline-block;padding:3px 14px;border-radius:7px;background:#1b2536;color:#ffd95a;font-weight:700}
 .card{display:grid;grid-template-columns:46px 1fr;gap:2px 12px;width:100%;min-height:74px;align-items:center;text-align:left;margin-top:10px;padding:10px 12px;border-radius:9px;background:#fffaf0;box-shadow:inset 0 0 0 2px #d8c8a4}
 .card:active{background:#f7e3b5}.card.ougi{background:#1b2536;box-shadow:inset 0 0 0 3px #e5b23c}.card.ougi b,.card.ougi b small{color:#ffd95a}.card.ougi span{color:#f3ead6}
 .card em{grid-row:1/3;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 22px "Hiragino Mincho ProN","Yu Mincho",serif;color:#fff;background:var(--k)}
@@ -115,7 +121,7 @@ dt{color:#6f6350}dd{margin:0;text-align:right;font-weight:700;font-variant-numer
 @keyframes beat{0%,30%{transform:scale(1)}12%{transform:scale(1.07)}}
 /* スマホの横向きは対象外 */
 #rot{position:fixed;inset:0;display:none;place-items:center;background:#1b2536;color:#fff;font-size:18px;font-weight:700}
-@media(orientation:landscape) and (max-height:480px){#rot{display:grid}}
+@media(orientation:landscape) and (max-height:480px){body:not(:has(#nm)) #rot{display:grid}}
 </style>
 </head>
 <body>
@@ -127,7 +133,7 @@ dt{color:#6f6350}dd{margin:0;text-align:right;font-weight:700;font-variant-numer
     <div class="bar" style="--c:#c8432f"><i id="hpB"></i><span><u style="text-decoration:none">体力</u><u id="hpT" style="text-decoration:none"></u></span></div>
     <div class="bar" style="--c:#a8762f"><i id="cgB"></i><span><u id="cgN" style="text-decoration:none">荷物</u><u id="cgT" style="text-decoration:none"></u></span></div>
    </div>
-   <div id="time"><small>残り時間</small><span id="tmT"></span></div>
+   <div id="time"><small id="tmL">残り時間</small><span id="tmT"></span></div>
    <div class="right"><button id="pause" aria-label="一時停止">Ⅱ</button></div>
   </div>
   <div id="goal"><svg id="arrow" viewBox="-13 -13 26 26"><path d="M0-11 8 8 0 4-8 8Z" fill="#e5b23c"/></svg><span id="goT"></span><span id="judge"></span></div>
@@ -146,7 +152,10 @@ dt{color:#6f6350}dd{margin:0;text-align:right;font-weight:700;font-variant-numer
    まだ読んでいないお知らせがあれば、ページを開いたときに1回だけ出る。問屋の「お知らせ」からいつでも読める
    ============================================================ */
 const NEWS=[
- {at:'2026/12/31 08:05', text:'ステージ1の山賊の体力を減らし、ボスの踏みつけを少し遅くしました。'},
+ {at:'2026/12/31 23:00', text:'「勝ち抜き戦」を追加しました。どこまで得点を伸ばせるか、ランキングに残せます。'},
+ {at:'2026/12/31 23:00', text:'飛脚に名前を付けられるようになりました。'},
+ {at:'2026/12/31 23:00', text:'ステージ2の山賊の体力を減らしました。'},
+ {at:'2026/12/31 07:56', text:'ステージ1の山賊の体力を減らし、ボスの踏みつけを少し遅くしました。'},
  {at:'2026/12/31 07:07', text:'ステージ7「霧の都」を追加しました。'},
  {at:'2026/12/31 07:07', text:'手裏剣を見直しました。離れた敵ほど威力が下がり、枚数と貫通も減りました。'},
  {at:'2026/12/31 07:07', text:'居合は、動いてもためた力が残るようになりました。'},
@@ -435,7 +444,7 @@ const STAGES=[
   xp:{base:3, linear:2, square:1.2, overLevel:0.2},
 
   tune:{
-   bandit:{damage:1, cargoDamage:18} // 山賊は荷物を狙う（ステージ1と同じ）
+   bandit:{hp:40, damage:1, cargoDamage:18} // 山賊は荷物を狙う（ステージ1と同じ）
   },
 
   terrain:{
@@ -779,6 +788,42 @@ const STAGES=[
  }
 ];
 
+/* ---------- 勝ち抜き戦（七つの関所を順にまわり、倒れるまで続く。7つ終わると、次の周へ） ---------- */
+const RUN={
+ unlock:0,                    // このステージをクリアすると挑める（0 = 1つ目）
+ rounds:3,                    // 1つの関所での番数（最後の1番が関所の主）
+ count:[9,1.1], most:42,      // 1番目に出る敵の数 / 1番ごとに増える数 / 上限
+ spread:7,                    // 1番の敵が出そろうまでの秒数
+ hp:1.11, damage:0.07,        // 1番ごとに、敵の体力が何倍になるか / 敵のダメージが増える割合
+ rage:30, rageSpeed:1.6,      // 1番がこの秒数を過ぎると、残った敵の足が rageSpeed 倍になる
+ heal:[0.05,0.25],            // 勝つたびに回復する体力の割合 [ふつうの番, 関所の主]
+ xp:{base:3, linear:2, square:0.45, overLevel:0},
+ // 関所ごとの敵（small 多い / mid ときどき / big 2番目に出る強敵）と、主の体力
+ posts:[
+  {small:['slime','bat'],         mid:['goblin'],            big:'oni',      boss:1900},
+  {small:['yukinko'],             mid:['wolf'],              big:'hyouki',   boss:2900},
+  {small:['chochin','bat'],       mid:['karakasa'],          big:'nyudo',    boss:4200},
+  {small:['hitodama'],            mid:['ashigaru','yumi'],   big:'ochimusha',boss:3000},
+  {small:['funamushi'],           mid:['kani','kappa'],      big:'otako',    boss:6800},
+  {small:['hinotama'],            mid:['hinezumi','yogaeru'],big:'akaoni',   boss:8000},
+  {small:['kozo'],                mid:['nekomata','rokuro'], big:'gyuki',    boss:9500}
+ ],
+ loop:{hp:5, damage:1},       // 1周ごとに、主の体力が何倍になるか / 主のダメージが増える割合
+ // 得点：敵 = 経験値*kill、勝ち抜き = 番数*clear、早さ = (par秒 - かかった秒数)*fast、主 = 関所の数*boss。敵と早さは1番ごとに +10%
+ score:{kill:10, clear:100, par:[25,45], fast:10, boss:500},
+ pay:0.05,                    // 得点の何割を、文でもらえるか
+ keep:10                      // ランキングに残す数
+};
+/* ---------- 全国ランキング（Firebase）。project と key が空なら、このスマホの記録だけになる ---------- */
+const NET={
+ project:'', key:'',          // Firebase の「プロジェクトID」と「ウェブAPIキー」（どちらもページに載せてよい値。守りはデータベースのルール側）
+ top:20,                      // 並べる人数
+ count:1000,                  // 自分の順位を数える上限（これより下は「1000位より下」）
+ keep:60, wait:8,             // 読み直すまでの秒数 / 返事を待つ秒数
+ login:'https://identitytoolkit.googleapis.com/v1/accounts:signUp', renew:'https://securetoken.googleapis.com/v1/token', store:'https://firestore.googleapis.com/v1'
+};
+const NAME={max:8, none:'名無しの飛脚'}; // 飛脚の名前の長さと、付けていないときの名前
+
 /* ============================================================ ここから下はゲーム本体 */
 let CFG,stage=0;
 const setStage=i=>{stage=i;CFG={...COMMON,...STAGES[i]};if(CFG.tune){CFG.enemies={...CFG.enemies};for(const k in CFG.tune)CFG.enemies[k]={...CFG.enemies[k],...CFG.tune[k]}}};
@@ -867,13 +912,15 @@ const MAIN=['shuriken','katana'],SWAP=Object.keys(UP).filter(k=>!MAIN.includes(k
 for(const k of OUGI){const o=ARTS[k];UP[k]={n:o.name,i:o.i,k:o.k,d:()=>o.note}}
 
 /* ---------- 所持金と道具（このブラウザの中に保存） ---------- */
-const SAVE={money:0,up:{},kit:'',cord:0,item:'',main:'shuriken',rec:[],sum:{},feat:{},swap:{},zoo:[],ok:true}; // main: 主の武器（'shuriken' か 'katana'） / rec: ステージごとの記録 / sum: 合計の記録 / feat: 達成した実績 / swap: 入れ替えたスキル（新しい技:外したスキル） / zoo: 倒した小判狸の数（ステージごと） / kit: いっしょに持つ武器（''なら主の武器だけ） / cord: 荷固めの紐 / item: 'herb' か 'scroll'
+const SAVE={money:0,up:{},kit:'',cord:0,item:'',main:'shuriken',rec:[],sum:{},feat:{},swap:{},zoo:[],name:'',runs:[],ok:true}; // main: 主の武器（'shuriken' か 'katana'） / rec: ステージごとの記録 / sum: 合計の記録 / feat: 達成した実績 / swap: 入れ替えたスキル（新しい技:外したスキル） / zoo: 倒した小判狸の数（ステージごと） / kit: いっしょに持つ武器（''なら主の武器だけ） / cord: 荷固めの紐 / item: 'herb' か 'scroll'
 const PRICE=k=>(SHOP[k]||SECRET.items[k]||ARTS[k]).price,own=k=>SAVE.up[k]||0,cleared=i=>!!(SAVE.rec[i]&&SAVE.rec[i].win),gear=k=>SHOP[k].effect*own(k),yen=v=>v.toLocaleString('ja-JP')+'文',kits=()=>SHOP.bag.unlock.slice(0,own('bag'));
+// 名前：見えない文字を除き、前後の空白を取って、長さをそろえる
+const cleanName=v=>typeof v=='string'?[...v.normalize('NFC').replace(/[\p{C}\s]+/gu,' ').trim()].slice(0,NAME.max).join('').trim():'',esc=v=>v.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),myName=(v=SAVE.name)=>esc(v||NAME.none);
 function load(){try{const d=JSON.parse(localStorage.getItem('courier-save')||'{}'),n=(v,m)=>Number.isFinite(v)?clamp(Math.floor(v),0,m):0;SAVE.money=n(d.money,1e9);for(const k in SHOP)SAVE.up[k]=n(d.up&&d.up[k],SHOP[k].price.length);if(kits().includes(d.kit))SAVE.kit=d.kit;SAVE.cord=n(d.cord,1);if(d.item!='cord'&&Object.hasOwn(GOODS,d.item)&&onSale(d.item))SAVE.item=d.item;
  for(const k in{...SECRET.items,...ARTS})SAVE.up[k]=n(d.up&&d.up[k],1);for(const k in ARTS)if(ARTS[k].swap&&d.swap)pickSwap(k,d.swap[k],1);SAVE.zoo=STAGES.map((_,i)=>n(d.zoo&&d.zoo[i],1e9));if(d.main=='katana'&&own('katana'))SAVE.main='katana';
- if(Array.isArray(d.rec))SAVE.rec=STAGES.map((_,i)=>{const q=d.rec[i]||{},o={};for(const k of['run','win','pay','left','cargo'])o[k]=n(q[k],1e9);return o});for(const k of SUMS)SAVE.sum[k]=n(d.sum&&d.sum[k],1e9);for(const k in FEATS)if(d.feat&&d.feat[k])SAVE.feat[k]=1}catch(_){}}
+ if(Array.isArray(d.rec))SAVE.rec=STAGES.map((_,i)=>{const q=d.rec[i]||{},o={};for(const k of['run','win','pay','left','cargo'])o[k]=n(q[k],1e9);return o});for(const k of SUMS)SAVE.sum[k]=n(d.sum&&d.sum[k],1e9);for(const k in FEATS)if(d.feat&&d.feat[k])SAVE.feat[k]=1;SAVE.name=cleanName(d.name);if(Array.isArray(d.runs))SAVE.runs=d.runs.filter(q=>q&&n(q.s,1e12)>0).map(q=>({s:n(q.s,1e12),n:n(q.n,1e6),lv:n(q.lv,1e6),name:cleanName(q.name),main:q.main=='katana'?'katana':'shuriken',at:String(q.at||'').replace(/[^\d/ :]/g,'').slice(0,16)})).sort((a,b)=>b.s-a.s).slice(0,RUN.keep)}catch(_){}}
 const SUMS=['run','win','kill','earn','help','wall']; // 配達した回数・成功・倒した敵・稼いだ額・達成した依頼・倒した塗り壁
-function save(){try{localStorage.setItem('courier-save',JSON.stringify({v:1,money:SAVE.money,up:SAVE.up,kit:SAVE.kit,cord:SAVE.cord,item:SAVE.item,main:SAVE.main,rec:SAVE.rec,sum:SAVE.sum,feat:SAVE.feat,swap:SAVE.swap,zoo:SAVE.zoo}));SAVE.ok=true}catch(_){SAVE.ok=false}}
+function save(){try{localStorage.setItem('courier-save',JSON.stringify({v:1,money:SAVE.money,up:SAVE.up,kit:SAVE.kit,cord:SAVE.cord,item:SAVE.item,main:SAVE.main,rec:SAVE.rec,sum:SAVE.sum,feat:SAVE.feat,swap:SAVE.swap,zoo:SAVE.zoo,name:SAVE.name,runs:SAVE.runs}));SAVE.ok=true}catch(_){SAVE.ok=false}}
 // 技：店に出ているか、スキルの入れ替え
 function onSale(k){const u=GOODS[k].unlock;return u===undefined||!!STAGES[u]}
 function pickSwap(k,out,quiet){if(!own(k)||out&&(!SWAP.includes(out)||Object.keys(ARTS).some(q=>q!=k&&SAVE.swap[q]==out)))return;if(out)SAVE.swap[k]=out;else delete SAVE.swap[k];if(!quiet)save()}
@@ -881,7 +928,7 @@ const dropped=k=>Object.values(SAVE.swap).includes(k); // 入れ替えで外し�
 load();try{localStorage.setItem('courier-check','1');localStorage.removeItem('courier-check')}catch(_){SAVE.ok=false} // 起動時は上書きしない（読み込みに失敗しても、前の記録を消さないため）
 const open=k=>ARTS[k]?cleared(ARTS[k].unlock):!SECRET.items[k]||cleared(SECRET.unlockStage); // 秘蔵の品や技が買えるか
 // ステージ i を初めてクリアしたときに増えるもの
-const unlocks=i=>{const q=[...(i==SECRET.unlockStage?Object.values(SECRET.items):[]),...Object.values(ARTS).filter(o=>o.unlock==i&&!o.of),...Object.values(GOODS).filter(o=>o.unlock==i)].map(o=>`「${o.name}」`);if(Object.values(ARTS).some(o=>o.unlock==i&&o.of))q.push('「奥義」の巻物');return[i==0?'道の外に「小判狸」が現れるようになった！':'',q.length?`問屋に${q.join('')}が並んだ！`:''].filter(Boolean)};
+const unlocks=i=>{const q=[...(i==SECRET.unlockStage?Object.values(SECRET.items):[]),...Object.values(ARTS).filter(o=>o.unlock==i&&!o.of),...Object.values(GOODS).filter(o=>o.unlock==i)].map(o=>`「${o.name}」`);if(Object.values(ARTS).some(o=>o.unlock==i&&o.of))q.push('「奥義」の巻物');return[i==0?'道の外に「小判狸」が現れるようになった！':'',i==RUN.unlock?'「勝ち抜き戦」に挑めるようになった！':'',q.length?`問屋に${q.join('')}が並んだ！`:''].filter(Boolean)};
 function buy(k){const l=own(k),c=PRICE(k)[l];if(c===undefined||SAVE.money<c||!open(k))return false;if(k=='katana')SAVE.main=k;SAVE.money-=c;SAVE.up[k]=l+1;if(k=='bag'&&!l)SAVE.kit=kits()[0];save();return true}
 // 消耗品を買う。薬草と巻物を持ち替えるときは、今の品の代金が戻る
 const has=k=>k=='cord'?SAVE.cord>0:SAVE.item==k,back=k=>k!='cord'&&SAVE.item?GOODS[SAVE.item].price:0,canGood=k=>!has(k)&&(GOODS[k].unlock===undefined||cleared(GOODS[k].unlock))&&SAVE.money+back(k)>=GOODS[k].price;
@@ -1040,6 +1087,7 @@ const LOOK={
 };
 
 /* ---------- 状態 ---------- */
+let run=null; // 勝ち抜き戦の途中経過（配達中は null）
 let mode='title',P,G,E,gems,shots,foes,bombs,rain=[],spikes=[],birds=[],bigs=[],fx,B,up,pend,ended;
 const need=l=>Math.round((CFG.xp.base+l*CFG.xp.linear+l*l*CFG.xp.square)*(1+CFG.xp.overLevel)**Math.max(0,l-CFG.boss.recommendedLevel));
 function reset(){
@@ -1071,7 +1119,7 @@ const shore=(al,t)=>{const S=CFG.sea;return S.far+(S.near-S.far)*t+22*Math.sin(a
 const wet=(x,y)=>{const o={x,y};return lateral(o)*G.sea>shore(along(o),G.tide)};
 const arena=()=>CFG.boss.arenaRadius-(G.flood||0)*(CFG.boss.shrink||0); // ボス戦の輪の広さ
 function terrain(x,y){if(CFG.sea&&wet(x,y))return'sea';for(const z of G.places)if(inside(z,x,y))return z.type;if(CFG.lake&&inLake(x,y))return'ice';return roadDist(x,y)<62?'road':'field'}
-const roadUp=k=>G.zone=='road'&&!G.fight?1+CFG.road[k]:1;
+const roadUp=k=>G.zone=='road'&&!G.fight&&!run?1+CFG.road[k]:1;
 function spawnRate(x,y){const k=terrain(x,y),t=CFG.terrain[k];return k=='field'?t.perSecond+(t.perSecondFar-t.perSecond)*clamp((offRoad(x,y)-62)/(t.farDistance-62),0,1):t.perSecond}
 const say=(m,t=2.2,c='#fff3d2')=>{G.msg=m;G.msgT=t;G.msgC=c};
 
@@ -1122,7 +1170,7 @@ function fireReset(){const F=CFG.fire,W=F.spring;G.springs=[];for(let a=300,i=0;
 const magmaV=(z,u,i)=>(i?1:-1)*z.r*.36+24*Math.sin(u/46+z.ph+i*2),magmaGap=(z,u,i)=>((u+z.ph*30+i*105)%210+210)%210<105;
 function magma(x,y,pad=0){for(const z of G.places)if(z.type=='lava'&&inside(z,x,y,-6)){const o={x:x-z.x,y:y-z.y},u=along(o),v=lateral(o);for(const i of[0,1])if(!magmaGap(z,u,i)&&Math.abs(v-magmaV(z,u,i))<CFG.fire.magma.width/2-4+pad)return true}return false}
 const inSpring=()=>G.springs.some(o=>hyp(P.x-o.x,P.y-o.y)<CFG.fire.spring.radius+6);
-function ignite(){if(P.soak>0||inSpring())return;if(!(P.burn>0)){snd('ignite');G.burnN=G.burnT=0;if(!G.burnMsg){G.burnMsg=1;say('荷物に火がついた！ 湧き水で消せる',2.4,'#ffb070')}}P.burn=CFG.fire.burnTime}
+function ignite(){if(run||P.soak>0||inSpring())return;if(!(P.burn>0)){snd('ignite');G.burnN=G.burnT=0;if(!G.burnMsg){G.burnMsg=1;say('荷物に火がついた！ 湧き水で消せる',2.4,'#ffb070')}}P.burn=CFG.fire.burnTime}
 function fireStep(dt){const F=CFG.fire,c=CFG.boss,q=CFG.request;
  // 燃える荷物と、溶ける氷
  P.soak-=dt;if(inSpring()){if(P.soak<F.soak-1&&!(P.burn>0)){puff(P.x,P.y,'#cfeef5',6);snd('splash')}P.soak=F.soak}
@@ -1168,6 +1216,37 @@ function paradeStep(dt){const R=CFG.parade,m=G.march;
 // 先頭を倒した：行列は経験値を落として消える
 function paradeBreak(){const R=CFG.parade;for(let i=1;i<R.count;i++){const o=marcher(i);puff(o.x,o.y,'#c9a4ee',5);gems.push({x:o.x,y:o.y,v:R.xp})}ring(P.x,P.y,120,'#d9b8ff',.5);say('行列が散った！ 経験値を集めろ',2,'#ffd95a');snd('take');paradeOver()}
 
+/* ---------- 勝ち抜き戦 ---------- */
+// run.ph：'ready' 次の番を待つ → 'mob' 敵の群れ / 'boss' 関所の主 → 'ready' …
+const runOpen=()=>cleared(RUN.unlock),runUp=()=>1+.1*(run.n-1),runBest=()=>SAVE.runs.length?SAVE.runs[0].s:0,runScore=v=>{run.score+=Math.round(v)};
+// 番 n の関所の番号・何番目か・何周目か
+const runAt=n=>{const b=Math.floor((n-1)/RUN.rounds);return{post:b%RUN.posts.length,k:(n-1)%RUN.rounds,loop:Math.floor(b/RUN.posts.length),b}};
+// 関所 post へ移る。飛脚の体力・レベル・強化はそのまま
+function runPost({post,loop}){
+ const old=P&&run.n?{P,up,pend,kills:G.kills,walls:G.walls,al:along(P)-CFG.gateDistance,la:lateral(P)}:null,j={...joy};setStage(post);const b={...CFG.boss,hp:RUN.posts[post].boss*RUN.loop.hp**loop,recommendedLevel:99,underTaken:0};for(const k in b)if(k.endsWith('Damage')&&k!='armDamage')b[k]*=1+RUN.loop.damage*loop;
+ CFG={...CFG,tutorial:null,timeLimit:1e9,xp:RUN.xp,boss:b};reset();Object.assign(joy,j);G.rareAt=0;G.roadMsg=1;G.beaten=1;if(CFG.sea)G.tide=1;
+ if(old){up=old.up;pend=old.pend;G.kills=old.kills;G.walls=old.walls;const q=at(CFG.gateDistance+old.al,old.la);P=Object.assign(old.P,{x:q.x,y:q.y,vx:0,vy:0,burn:0,soak:0});G.white=calm?0:.5}else{const q=at(CFG.gateDistance-60,0);P.x=q.x;P.y=q.y}
+ P.cargo=0;P.crack=3;G.zone=terrain(P.x,P.y)}
+function runNext(){const r=run,q=runAt(++r.n),o=RUN.posts[q.post],R=CFG.boss.arenaRadius;r.wt=0;r.k=q.k;r.q=[];
+ if(q.k==RUN.rounds-1){r.ph='boss';G.fight=1;G.beaten=0;r.all=1;const a=Math.atan2(P.y-G.uy*CFG.gateDistance,P.x-G.ux*CFG.gateDistance)+Math.PI,c=at(CFG.gateDistance,0);B.x=c.x+Math.cos(a)*R*.55;B.y=c.y+Math.sin(a)*R*.55;B.st='rest';B.t=1.3;say(`${r.n}番　${CFG.boss.name} 参上！`,2.4);snd('boss');ring(B.x,B.y,R,'#c8432f',.6);return}
+ r.ph='mob';const all=Math.min(RUN.most,Math.round(RUN.count[0]+RUN.count[1]*(r.n-1))),big=q.k?1+q.loop+Math.floor(q.post/3):0;
+ for(let i=0;i<all;i++){const l=i%4==3?o.mid:o.small;r.q.push({k:l[Math.random()*l.length|0],t:i/all*RUN.spread})}
+ for(let i=0;i<big;i++)r.q.push({k:o.big,t:RUN.spread*.4+i*2});r.q.sort((a,b)=>a.t-b.t);r.all=r.q.length;say(`${r.n}番　はじめ！`,1.6);snd('start')}
+function runMob(k){const v=CFG.enemies[k],m=RUN.damage*(run.n-1)+1,o=at(CFG.gateDistance,0),e={};for(let i=0;i<30;i++){const a=rnd(0,TAU),d=CFG.boss.arenaRadius+36;e.x=o.x+Math.cos(a)*d;e.y=o.y+Math.sin(a)*d;if(along(e)<G.wall-20&&hyp(e.x-P.x,e.y-P.y)>170)break}
+ E.push(Object.assign(e,{k,bow:v.bow&&{...v.bow,damage:v.bow.damage*m},shot:v.bow&&v.bow.every*rnd(.3,1),hp:v.hp*RUN.hp**(run.n-1),r:SIZE[k]*.4,sp:v.speed*rnd(.9,1.1),dmg:v.damage*m,xp:v.xp,hit:0,sc:0,w:rnd(0,9)}))}
+function runStep(dt){const r=run;G.t=CFG.timeLimit;r.el+=dt;r.wt+=dt;
+ if(!G.fight){const R=CFG.boss.arenaRadius-12,o=at(CFG.gateDistance,0),d=hyp(P.x-o.x,P.y-o.y);if(d>R){P.x=o.x+(P.x-o.x)*R/d;P.y=o.y+(P.y-o.y)*R/d}}
+ if(r.ph=='mob'){while(r.q.length&&r.q[0].t<=r.wt)runMob(r.q.shift().k);
+  if(r.wt>RUN.rage&&!r.mad&&E.length){r.mad=1;for(const e of E)e.sp*=RUN.rageSpeed;say('残った敵が怒りだした！',1.6,'#ff8d7a')}
+  if(!r.q.length&&!E.some(e=>e.hp>0))runWin(0)}
+ else if(r.ph=='boss'){if(!G.fight)runWin(1)}
+ else{r.t-=dt;if(r.t<=0){if(r.go){for(const g of gems)if(!g.heal)P.xp+=g.v;runPost(runAt(r.n+1));r.go=0;r.t=1.1;say(`${runAt(r.n+1).loop?runAt(r.n+1).loop+1+'周目　':''}${CFG.name}`,1.4,'#ffd95a')}else if(r.n||G.el>.8)runNext()}}}
+// 1番勝った：得点と回復。残った経験値は飛んでくる
+function runWin(boss){const r=run,S=RUN.score,q=runAt(r.n),v=Math.round(r.n*S.clear+Math.max(0,S.par[boss]-r.wt)*S.fast*runUp()+(boss?S.boss*(q.b+1):0)),h=Math.min(P.mhp-P.hp,P.mhp*RUN.heal[boss]);runScore(v);r.mad=0;P.hp+=h;if(h>=1)num(P.x,P.y-30,'+'+Math.round(h),'#a6e87f',20);
+ for(const g of gems)if(!g.heal){g.go=1;g.fast=Math.max(380,hyp(P.x-g.x,P.y-g.y)*2)}r.ph='ready';r.go=boss;r.t=boss?2.6:1.8;say(`${r.n}番 勝ち抜き！ +${v.toLocaleString('ja-JP')}点`,1.7,'#ffd95a');if(!boss)snd('take')}
+function runStart(){run={n:0,score:0,ph:'ready',t:.9,el:0,wt:0,q:[],all:0,k:0,go:0};P=null;runPost(runAt(1));mode='play';hide();$('hud').className='';say(CFG.name,1.4,'#ffd95a');hud()}
+function drawRing(){const o=at(CFG.gateDistance,0);cx.strokeStyle='rgba(229,178,60,.8)';cx.lineWidth=4;cx.setLineDash([14,9]);cx.beginPath();cx.arc(o.x,o.y,CFG.boss.arenaRadius,0,TAU);cx.stroke();cx.setLineDash([])}
+
 /* ---------- 矢の雨 ---------- */
 // (x, y) に予告の円を出し、t 秒後に矢を降らせる
 // 火の山では、矢の代わりに火山弾が落ちる（blast: 火薬岩の爆発で、敵にも当たるダメージ）
@@ -1205,7 +1284,7 @@ function hurt(d,boss,cargo=d*CFG.cargo.damageRate,fire=0){
  const had=P.cargo;
  if(P.inv>0||mode!='play')return;
  if(boss){d*=1+CFG.boss.underTaken*lack();cargo=d*CFG.cargo.damageRate}
- const cord=SAVE.cord>0;if(cord){SAVE.cord=0;save();say('荷固めの紐が荷物を守った！');ring(P.x,P.y,46,'#ffd95a')}
+ const cord=SAVE.cord>0&&!run;if(cord){SAVE.cord=0;save();say('荷固めの紐が荷物を守った！');ring(P.x,P.y,46,'#ffd95a')}
  P.hp=Math.max(0,P.hp-d);if(!cord)P.cargo=Math.max(0,P.cargo-cargo*Math.max(0,1-PS.pack*(up.pack||0))*(G.extra?1+CFG.request.fragile:1)*(1-gear('frame')));
  P.inv=CFG.player.invincible;P.ouch=CFG.feel.hurtPose;G.flash=.17;G.shake=calm?0:.22;G.stop=CFG.feel.hitStop;num(P.x,P.y-52,Math.round(d),'#ff7a66',19);if(cargo>d&&had>P.cargo)num(P.x,P.y-74,'荷物-'+Math.round(had-P.cargo),'#ffc46b',19);snd('hurt');if(CFG.fire&&(fire||boss)&&!cord)ignite();
  puff(P.x-P.dir*12,P.y,'#c99a5a',5);if(!calm)$('hpB').closest('.bars').animate([{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(-3px)'},{transform:'none'}],{duration:220});
@@ -1230,7 +1309,7 @@ function strike(e,d,by,guard=0){
  if(!e.boss&&!e.solid&&CFG.feel.knockback){const dx=e.x-P.x,dy=e.y-P.y,q=hyp(dx,dy)||1,k=CFG.feel.knockback*(WP[by]&&WP[by].knockback||1)*Math.min(1,14/e.r);e.x+=dx/q*k;e.y+=dy/q*k}
  if(e.hp>0)return snd(e.solid||guard>=.5?'clank':'hit');
  if(e.boss)return beat();
- if(e.rare)rareWin(e);if(e.lead)paradeBreak();if(e.loot)regain(e);G.kills++;if(e.k=='nurikabe')G.walls=(G.walls||0)+1;const heavy=CFG.enemies[e.k].heavy,boom=CFG.enemies[e.k].blast;if(boom){aimRain(e.x,e.y,boom.radius,boom.delay,boom.damage,0,boom.hit);snd('warn')}puff(e.x,e.y,TINT[e.k],heavy?16:6);fx.push({k:'s',s:e.k,x:e.x,y:e.y,t:.16,m:.16});snd(heavy?'bigkill':'kill');
+ if(e.rare)rareWin(e);if(run)runScore(e.xp*RUN.score.kill*runUp());if(e.lead)paradeBreak();if(e.loot)regain(e);G.kills++;if(e.k=='nurikabe')G.walls=(G.walls||0)+1;const heavy=CFG.enemies[e.k].heavy,boom=CFG.enemies[e.k].blast;if(boom){aimRain(e.x,e.y,boom.radius,boom.delay,boom.damage,0,boom.hit);snd('warn')}puff(e.x,e.y,TINT[e.k],heavy?16:6);fx.push({k:'s',s:e.k,x:e.x,y:e.y,t:.16,m:.16});snd(heavy?'bigkill':'kill');
  if(heavy){ring(e.x,e.y,60,'#e5b23c');G.stop=CFG.feel.hitStop;if(!calm)G.shake=.12}
  if(Math.random()<CFG.healDrop.chance)gems.push({x:e.x+10,y:e.y,heal:1});
  const lucky=own('luck')&&Math.random()<SECRET.items.luck.effect;gems.push({x:e.x,y:e.y,v:e.xp*(lucky?2:1),lucky});if(lucky)ring(e.x,e.y,26,'#ffd95a',.5);
@@ -1240,7 +1319,7 @@ function strike(e,d,by,guard=0){
 // 化け狐がくわえた荷物を取り返す
 function regain(e){const v=Math.min(e.loot,CFG.cargo.max-P.cargo),g=(P.cargo+=v)/CFG.cargo.max;P.crack=g<.25?2:g<.6?1:0;num(P.x,P.y-52,'荷物 +'+Math.max(1,Math.round(v)),'#ffd95a',19);ring(P.x,P.y,60,'#ffd95a');say('荷物を取り返した！',1.6,'#ffd95a');snd('take')}
 function crackArmor(){B.crack=1;B.spr+='2';say('鎧が割れた！ダメージが通りやすくなった！',2.6);snd('crack');puff(B.x,B.y,'#e94c54',18);puff(B.x,B.y,'#f2c84b',10);ring(B.x,B.y,90,'#fff3d2',.5);if(!calm)G.shake=.4}
-function beat(){G.fight=0;G.beaten=1;foes=[];rain=[];B.arms=[];B.under=0;G.waves=[];G.flames=[];G.halos=[];B.st='dead';puff(B.x,B.y,'#e5b23c',50);for(const q of[70,130,200])ring(B.x,B.y,q,'#fff3d2',.4+q/300);fx.push({k:'s',s:B.spr,x:B.x,y:B.y,t:.5,m:.5});G.stop=CFG.feel.hitStop*3;G.slow=CFG.feel.bossSlow;G.white=calm?0:.6;G.shake=calm?0:.6;snd('beat');say('関所を突破！ 目的地へ急げ',3)}
+function beat(){G.fight=0;G.beaten=1;foes=[];rain=[];B.arms=[];B.under=0;G.waves=[];G.flames=[];G.halos=[];B.st='dead';puff(B.x,B.y,'#e5b23c',50);for(const q of[70,130,200])ring(B.x,B.y,q,'#fff3d2',.4+q/300);fx.push({k:'s',s:B.spr,x:B.x,y:B.y,t:.5,m:.5});G.stop=CFG.feel.hitStop*3;G.slow=CFG.feel.bossSlow;G.white=calm?0:.6;G.shake=calm?0:.6;snd('beat');if(!run)say('関所を突破！ 目的地へ急げ',3)}
 function near(x,y,max,skip){let b=null,m=max*max;for(const e of targets()){if(skip&&skip.has(e))continue;const d=(e.x-x)**2+(e.y-y)**2;if(d<m){m=d;b=e}}return b}
 const targets=()=>G.fight?B.under?B.arms:B.arms.length?[B,...B.arms]:[B]:E;
 
@@ -1268,6 +1347,7 @@ function update(dt){
   else{if(bd<CFG.boss.startDistance+260&&!G.warn){G.warn=1;CFG.tutorial&&lack()?say(CFG.tutorial.early,3,'#ff8d7a'):say(`この先 関所（推奨Lv${CFG.boss.recommendedLevel}）`)}if(bd>CFG.boss.startDistance+500)G.warn=0;spawn(dt);if(G.rareAt)rareStep()}
  }
  if(G.fight){const R=arena()-12;const cxr=G.ux*CFG.gateDistance,cyr=G.uy*CFG.gateDistance,d=hyp(P.x-cxr,P.y-cyr);if(d>R){const nx=(P.x-cxr)/d,ny=(P.y-cyr)/d,o=Math.max(0,P.vx*nx+P.vy*ny);P.x=cxr+(P.x-cxr)*R/d;P.y=cyr+(P.y-cyr)*R/d;P.vx-=nx*o;P.vy-=ny*o}bossAI(dt)}
+ if(run)runStep(dt);
 
  if(rain.length||CFG.volley)rainStep(dt);
  moveEnemies(dt);attack(dt);pickup(dt);
@@ -1276,7 +1356,7 @@ function update(dt){
  for(const f of fx){f.t-=dt;if(f.k=='p'){f.x+=f.vx*dt;f.y+=f.vy*dt}else if(f.k=='n')f.y-=38*dt}
  fx=fx.filter(f=>f.t>0);
 
- if(P.hp<=0)return finish(0,'体力がなくなった');
+ if(P.hp<=0)return run?runOver():finish(0,'体力がなくなった');
  if(G.beaten&&along(P)>G.goal-46&&Math.abs(lateral(P))<90)return finish(1);
  if(G.t<=0){G.t=0;return finish(0,'時間切れ')}
  // 地形が変わったら知らせる
@@ -1332,7 +1412,7 @@ const neckOut=e=>{const w=CFG.enemies[e.k].neck,t=e.neck;return t===undefined||t
 function stealFrom(e,c){const had=P.cargo;hurt(e.dmg,0,Math.min(c.cargoDamage,Math.max(0,had-1)));const v=had-P.cargo;if(v>0){e.loot=v;e.life=c.steal.life;say(c.tip,2.2,'#ff8d7a')}}
 function moveEnemies(dt){
  for(const e of E){const dx=P.x-e.x,dy=P.y-e.y,d=hyp(dx,dy)||1;if(e.rare){rareMove(e,dx,dy,d,dt);continue}if(e.lead){e.hit-=dt;e.sc-=dt;e.held-=dt;e.w+=dt*7;continue}
-  if(Math.abs(dx)>VW||Math.abs(dy)>VH*.9||e.loot&&(e.life-=dt)<=0){e.hp=0;if(e.loot)say('狐に荷物の一部を持ち逃げされた',2,'#ff8d7a');continue} // 振り切った敵は消える
+  if(!run&&(Math.abs(dx)>VW||Math.abs(dy)>VH*.9)||e.loot&&(e.life-=dt)<=0){e.hp=0;if(e.loot)say('狐に荷物の一部を持ち逃げされた',2,'#ff8d7a');continue} // 振り切った敵は消える
   if(e.held>0){e.held-=dt;e.hit-=dt;e.sc-=dt;continue} // 式神に止められている間は、動かず攻撃もしない
   const c=CFG.enemies[e.k],sp=up.goma?e.sp*thick(e,d):e.sp;if(c.strafe&&d>46){const a=Math.atan2(dy,dx)+(Math.sin(e.w*.55)>0?1:-1)*c.strafe;e.x+=(Math.cos(a)-dx/d)*sp*dt;e.y+=(Math.sin(a)-dy/d)*sp*dt}
   if(c.swim&&wet(e.x,e.y)){e.x+=dx/d*sp*(c.swim-1)*dt;e.y+=dy/d*sp*(c.swim-1)*dt}
@@ -1382,7 +1462,7 @@ function slash(l,cdr,T,dt){
  P.cd=w.cooldown[l-1]*cdr;P.side=-(P.side||-1);fx.push({k:'c',a,half,r:R,d:P.side,t:.2,m:.2});snd('slash');for(const e of q)strike(e,w.damage[l-1]*(P.moving?1:1+w.stillDamage)*(iai?1+I.damage:1),'katana');if(iai){P.still=0;ring(P.x,P.y,R,'#ffd95a',.35)}}
 // 持っている薬草・巻物を使う（むだになるときは使わない）
 function useItem(){
- const k=SAVE.item;if(!k||mode!='play')return;
+ const k=SAVE.item;if(!k||mode!='play'||run)return;
  if(k=='herb'){if(P.hp>=P.mhp)return say('体力は満タン',1.2);const v=Math.min(P.mhp-P.hp,Math.round(P.mhp*GOODS.herb.heal));P.hp+=v;num(P.x,P.y-26,'+'+Math.ceil(v),'#a6e87f',20);ring(P.x,P.y,60,'#a6e87f');snd('heal')}
  else if(k=='blast'){const q=targets().filter(e=>e.hp>0&&Math.abs(e.x-P.x)<VW/2+e.r&&Math.abs(e.y-P.y)<VH*.57+e.r);if(!q.length)return say('近くに敵がいない',1.2);G.white=calm?0:.55;G.shake=calm?0:.4;for(const v of[90,170,260])ring(P.x,P.y,v,'#ffcf6b',.3+v/600);snd('boom');snd('bigkill');for(const e of q)strike(e,GOODS.blast.damage,'blast');E=E.filter(e=>e.hp>0)}
  else{const a=gems.filter(g=>!g.heal);if(!a.length)return say('拾える経験値がない',1.2);for(const g of a){g.go=1;g.fast=Math.max(380,hyp(P.x-g.x,P.y-g.y)*2)}ring(P.x,P.y,170,'#c9a4ee',.6);say('経験値をすべて回収！',1.6);snd('take')}
@@ -1501,7 +1581,7 @@ function hero(){
  if(P.burn>0){flame(P.x-P.dir*11,P.y-2,20,1);flame(P.x-P.dir*4,P.y-8,14,2)}
  if(P.soak>0){cx.fillStyle='rgba(143,220,245,.9)';for(let i=0;i<3;i++){const q=((calm?0:G.el*1.4)+i/3)%1;cx.fillRect(P.x-11+i*10,P.y-10+q*24,2.5,6)}}
  if(P.inv>0&&Math.floor(P.inv*16)%2)return;
- const g=P.cargo/CFG.cargo.max;cx.save();cx.translate(P.x,P.y+20);cx.scale(HUNIT,HUNIT);drawHero(cx,heroKey,P.face,P.moving?P.walk:0,g>.6?0:g>.25?1:2,G.extra);cx.restore()
+ const g=run?1:P.cargo/CFG.cargo.max;cx.save();cx.translate(P.x,P.y+20);cx.scale(HUNIT,HUNIT);drawHero(cx,heroKey,P.face,P.moving?P.walk:0,g>.6?0:g>.25?1:2,G.extra);cx.restore()
 }
 const disc=(...c)=>{const q=document.createElement('canvas');q.width=q.height=128;const g=q.getContext('2d'),f=g.createRadialGradient(64,64,0,64,64,64);c.forEach(([a,b])=>f.addColorStop(a,b));g.fillStyle=f;g.fillRect(0,0,128,128);return q};
 const HOLE=disc([0,'#000'],[.5,'#000'],[.8,'rgba(0,0,0,.55)'],[1,'rgba(0,0,0,0)']),WARM=disc([0,'rgba(255,190,90,1)'],[.4,'rgba(255,150,60,.45)'],[1,'rgba(255,140,50,0)']),DARK=document.createElement('canvas');
@@ -1566,7 +1646,7 @@ function draw(){
  if(G.fight&&!CFG.night)telegraph();
  for(const q of spikes){cx.globalAlpha=Math.min(1,q.t);for(const[a,b]of[[-6,2],[5,4],[0,-5]]){cx.fillStyle='#1b2536';cx.beginPath();cx.moveTo(q.x+a-5,q.y+b+4);cx.lineTo(q.x+a,q.y+b-7);cx.lineTo(q.x+a+5,q.y+b+4);cx.fill();cx.fillStyle='#c9d1dd';cx.beginPath();cx.moveTo(q.x+a-2.5,q.y+b+2.5);cx.lineTo(q.x+a,q.y+b-4);cx.lineTo(q.x+a+2.5,q.y+b+2.5);cx.fill()}}cx.globalAlpha=1;
  if(CFG.fire)for(const e of E)if(e.k!='kayaku'){const w=SIZE[e.k];cx.fillStyle='rgba(28,18,20,.62)';cx.beginPath();cx.ellipse(e.x,e.y,w*.62,w*.5,0,0,TAU);cx.fill()} // 溶岩の上でも敵の形が見えるように
- if(G.march)drawMarch();
+ if(run&&!G.fight&&mode!='title')drawRing();if(G.march)drawMarch();
  for(const e of E.slice().sort((a,b)=>a.y-b.y))if(e.rare)drawRare(e);else if(CFG.fog&&drawMist(e));else sprite(e.k,e.x,e.y,SIZE[e.k],e.hit,P.x<e.x,e.solid?0:Math.sin(e.w)*(e.k=='bat'?5:1.5)),e.rare?0:e.shield?drawShield(e):e.bow&&e.shot<e.bow.aim&&drawAim(e);
  if(!G.beaten&&(B.st=='blinkAim'||B.st=='splitAim'))cx.globalAlpha=.4;for(const a of B.arms)if(a.fake)drawFox(a);else sprite('umite',a.x,a.y,SIZE.umite,a.hit,0,a.t<.4?(.4-a.t)*30:0);if(!G.beaten&&B.st=='roll'){cx.save();cx.translate(B.x,B.y);cx.rotate(G.el*16*(B.dx<0?-1:1));cx.drawImage(SPR[B.spr][B.hit>0?1:0],-SIZE[B.spr]/2,-SIZE[B.spr]/2,SIZE[B.spr],SIZE[B.spr]);cx.restore()}else if(CFG.boss.tails&&!G.beaten)drawFox(B);else if(!G.beaten&&!B.under)sprite(B.spr,B.x,B.y,SIZE[B.spr]*(B.st=='slamAim'||B.st=='diveAim'?1.08:1),B.hit,P.x<B.x,B.gap&&B.st=='rest'?8:B.st=='slamAim'?-18:B.st=='diveAim'?-70*Math.min(1,B.t*5):0);
  cx.globalAlpha=1;
@@ -1608,8 +1688,8 @@ function draw(){
  if(G.white>0){cx.fillStyle=`rgba(255,248,225,${Math.min(.75,G.white)})`;cx.fillRect(0,0,VW,VH)}
  // 体力が3割を切ったら画面のふちを赤くする
  if(P.hp>0&&P.hp<P.mhp*.3){const g=cx.createRadialGradient(VW/2,VH/2,VW*.42,VW/2,VH/2,VH*.66);g.addColorStop(0,'rgba(200,40,30,0)');g.addColorStop(1,`rgba(200,40,30,${calm?.4:.36+.14*Math.sin(G.el*6)})`);cx.fillStyle=g;cx.fillRect(0,0,VW,VH)}
- if(G.msgT>0){cx.textAlign='center';cx.lineJoin='round';cx.globalAlpha=Math.min(1,G.msgT*2);cx.font='700 21px "Hiragino Mincho ProN","Yu Mincho",serif';cx.lineWidth=6;cx.strokeStyle='#1b2536';const my=Math.min(hudBottom+CFG.minimap.height+(CFG.sea||CFG.fire||CFG.parade?74:54),VH*.57-44);const mw=cx.measureText(G.msg).width;if(mw>VW-24)cx.font=cx.font.replace(/[\d.]+px/,21*(VW-24)/mw+'px');cx.strokeText(G.msg,VW/2,my);cx.fillStyle=G.msgC||'#fff3d2';cx.fillText(G.msg,VW/2,my);cx.globalAlpha=1}
- if(mode!='title')if(!G.fight){if(G.rare&&mode=='play')rarePointer(G.rare);if(CFG.parade&&mode=='play')for(const e of E)if(e.loot)rarePointer(e,'#ff9a5a','狐');drawMap()}
+ if(G.msgT>0){cx.textAlign='center';cx.lineJoin='round';cx.globalAlpha=Math.min(1,G.msgT*2);cx.font='700 21px "Hiragino Mincho ProN","Yu Mincho",serif';cx.lineWidth=6;cx.strokeStyle='#1b2536';const my=Math.min(hudBottom+(run?0:CFG.minimap.height)+(!run&&(CFG.sea||CFG.fire||CFG.parade)?74:54),VH*.57-44);const mw=cx.measureText(G.msg).width;if(mw>VW-24)cx.font=cx.font.replace(/[\d.]+px/,21*(VW-24)/mw+'px');cx.strokeText(G.msg,VW/2,my);cx.fillStyle=G.msgC||'#fff3d2';cx.fillText(G.msg,VW/2,my);cx.globalAlpha=1}
+ if(mode!='title')if(!G.fight){if(G.rare&&mode=='play')rarePointer(G.rare);if(CFG.parade&&mode=='play')for(const e of E)if(e.loot)rarePointer(e,'#ff9a5a','狐');if(!run)drawMap()}
  if(joy.on){cx.fillStyle='rgba(255,255,255,.2)';cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=2;cx.beginPath();cx.arc(joy.ox,joy.oy,46,0,TAU);cx.fill();cx.stroke();cx.fillStyle='rgba(255,255,255,.75)';cx.beginPath();cx.arc(joy.ox+joy.x*46,joy.oy+joy.y*46,19,0,TAU);cx.fill()}
 }
 // 矢：(x, y) に刺さる。a は傾き、z は大きさ
@@ -1780,6 +1860,7 @@ function telegraph(){const c=CFG.boss;cx.fillStyle='rgba(215,45,30,.32)';cx.stro
 const mmss=t=>{t=Math.ceil(t-1e-6);return`${t/60|0}:${String(t%60).padStart(2,'0')}`},txt=(id,v)=>{const e=$(id);if(e.textContent!=v)e.textContent=v},fill=(id,v)=>$(id).style.transform=`scaleX(${clamp(v,0,1)})`;
 const cargoP=()=>P.cargo<=0?0:Math.max(1,Math.round(P.cargo/CFG.cargo.max*100));
 function hud(){
+ if(run)return runHud();$('tmL').textContent='残り時間';
  const R=CFG.boss.recommendedLevel;
  fill('hpB',P.hp/P.mhp);txt('hpT',`${Math.ceil(P.hp)}/${P.mhp}`);fill('cgB',P.cargo/CFG.cargo.max);$('cgB').style.background=P.burn>0?'#e2552a':'';txt('cgT',cargoP()+'%');txt('cgN',(P.burn>0?'炎上中':G.extra?'荷物×2':'荷物')+(SAVE.cord?'＋紐':''));
  const it=GOODS[SAVE.item];$('use').hidden=!it;if(it){txt('useI',it.i);txt('useN',it.name);$('use').style.setProperty('--k',it.k)}
@@ -1792,18 +1873,67 @@ function hud(){
  const T=CFG.tutorial;$('task').hidden=!T;if(T)txt('task',guideText(T.task[G.beaten?3:G.fight?2:l>0?0:1]));
  $('bossbar').hidden=!G.fight;const hb=$('hud').lastElementChild.hidden?$('xp'):$('bossbar');hudBottom=hb.getBoundingClientRect().bottom/S;if(G.fight){fill('bsB',B.hp/B.mhp);txt('bsN',CFG.boss.name);txt('bsT',l>0?`レベル不足 被ダメージ+${pct(CFG.boss.underTaken*l)}`:pct(Math.max(0,B.hp)/B.mhp))}
 }
+// 勝ち抜き戦の表示：荷物の欄は残りの敵、時間の欄は番数、矢印は一番近い敵
+function runHud(){const r=run,left=r.ph=='mob'?r.q.length+E.length:0,best=runBest(),T=G.fight?B:near(P.x,P.y,1e4);
+ fill('hpB',P.hp/P.mhp);txt('hpT',`${Math.ceil(P.hp)}/${P.mhp}`);$('cgB').style.background='#674080';fill('cgB',r.ph=='boss'?1:left/(r.all||1));txt('cgN','残りの敵');txt('cgT',r.ph=='boss'?'関所の主':left+'体');$('use').hidden=true;
+ txt('tmL','勝ち抜き');txt('tmT',Math.max(1,r.n)+'番');$('time').className='';fill('xpB',P.xp/need(P.lv));txt('lvT','Lv '+P.lv);txt('xpT',`次まで ${need(P.lv)-P.xp}`);
+ if(T)$('arrow').style.transform=`rotate(${Math.atan2(T.x-P.x,P.y-T.y)}rad)`;txt('goT',`得点 ${r.score.toLocaleString('ja-JP')}`);const j=$('judge'),over=r.score>best;txt('judge',!best?'初挑戦':over?'記録更新中！':`最高 ${best.toLocaleString('ja-JP')}`);j.className=best&&over?'ok':'';
+ $('task').hidden=true;$('bossbar').hidden=!G.fight;const hb=$('bossbar').hidden?$('xp'):$('bossbar');hudBottom=hb.getBoundingClientRect().bottom/S;if(G.fight){fill('bsB',B.hp/B.mhp);txt('bsN',CFG.boss.name);txt('bsT',pct(Math.max(0,B.hp)/B.mhp))}}
 function show(html){joy.on=joy.x=joy.y=0;for(const k in keys)keys[k]=0;$('pn').innerHTML=html;$('pn').scrollTop=0;$('ov').className='on'}
 const hide=()=>{$('ov').className=''};
 const KAN='一二三四五六七八九';
 // 飛脚問屋（ホーム画面）
 const purse=()=>`<div class="purse">所持金<b>${yen(SAVE.money)}</b></div>`;
-function home(){mode='title';$('hud').className='off';const can=[...Object.keys(SHOP),...Object.keys(SECRET.items),...Object.keys(ARTS)].some(k=>open(k)&&SAVE.money>=PRICE(k)[own(k)]);
- show(`<h1>飛脚サバイバー</h1><canvas id="shop" width="648" height="256"></canvas>${purse()}<div class="two">${Object.keys(HEROES).map(k=>`<button class="sub who" id="who-${k}" aria-pressed="${k==heroKey}"><canvas width="84" height="108"></canvas><span>${HEROES[k].name}</span></button>`).join('')}</div><button class="main" id="dep">配達に出る</button><div class="two"><button class="sub" id="kit">支度をする${can?'<small>買える品あり</small>':''}</button><button class="sub" id="log">戦績・実績</button></div><div class="two"><button class="sub" id="news">お知らせ</button><button class="sub" id="snd">${soundLabel()}</button></div>${SAVE.ok?'':'<p class="note">このブラウザでは所持金を保存できません</p>'}`);
+function home(){run=null;mode='title';$('hud').className='off';const can=[...Object.keys(SHOP),...Object.keys(SECRET.items),...Object.keys(ARTS)].some(k=>open(k)&&SAVE.money>=PRICE(k)[own(k)]);
+ show(`<h1>飛脚サバイバー</h1><canvas id="shop" width="648" height="256"></canvas><div class="purse"><button id="name" aria-label="名前を変える"><span>${myName()}</span><i>変更</i></button><b>${yen(SAVE.money)}</b></div><div class="two">${Object.keys(HEROES).map(k=>`<button class="sub who" id="who-${k}" aria-pressed="${k==heroKey}"><canvas width="84" height="108"></canvas><span>${HEROES[k].name}</span></button>`).join('')}</div><button class="main" id="dep">配達に出る</button><div class="two"><button class="sub" id="gaunt">勝ち抜き戦${runOpen()?runBest()?`<small>最高 ${runBest().toLocaleString('ja-JP')}点</small>`:'':'<small>ステージ1クリアで解放</small>'}</button><button class="sub" id="kit">支度をする${can?'<small>買える品あり</small>':''}</button></div><div class="two three"><button class="sub" id="log">戦績・実績</button><button class="sub" id="news">お知らせ</button><button class="sub" id="snd">${soundLabel()}</button></div>${SAVE.ok?'':'<p class="note">このブラウザでは所持金を保存できません</p>'}`);
  soundButton();drawShop();for(const k in HEROES){const b=$('who-'+k),g=b.firstChild.getContext('2d');g.imageSmoothingEnabled=false;g.translate(39,105);g.scale(3,3);drawHero(g,k,0,0,0,0);b.onclick=()=>{heroKey=k;try{localStorage.setItem('courier-character',k)}catch(_){}snd('tap');drawShop();for(const q in HEROES)$('who-'+q).setAttribute('aria-pressed',q==k)}}
- $('dep').onclick=()=>{snd('tap');title()};$('kit').onclick=()=>{snd('tap');shop()};$('log').onclick=()=>{snd('tap');records()};$('news').onclick=()=>{snd('tap');news()}}
+ $('dep').onclick=()=>{snd('tap');title()};$('kit').onclick=()=>{snd('tap');shop()};$('log').onclick=()=>{snd('tap');records()};$('news').onclick=()=>{snd('tap');news()};$('name').onclick=()=>{snd('tap');naming(home)};$('gaunt').onclick=()=>{snd('tap');if(runOpen())gauntlet()};if(!runOpen())$('gaunt').setAttribute('aria-disabled','true')}
 // お知らせ。最後に読んだ日時より新しいものに「NEW」を付ける
 const newsRead=()=>{try{return localStorage.getItem('courier-news')||''}catch(_){return'9'}};
 function news(){const last=newsRead();show(`<h2>お知らせ</h2><div class="news">${NEWS.slice(0,NEWS_SHOWN).map(o=>`<div><small>${o.at}${o.at>last?'<b>NEW</b>':''}</small>${o.text}</div>`).join('')}</div><button class="main" id="back">閉じる</button>`);try{localStorage.setItem('courier-news',NEWS[0].at)}catch(_){}$('back').onclick=()=>{snd('tap');home()}}
+// 名前を付ける（back: 終わったあとに戻る画面）
+function naming(back){show(`<h2>飛脚の名前</h2><p>${NAME.max}文字まで。${netOn()?'全国ランキングでほかの人にも見えるので、本名は避けてください。':'ランキングに載ります。'}</p><input id="nm" type="text" maxlength="${NAME.max*2}" value="${esc(SAVE.name)}" placeholder="${NAME.none}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="飛脚の名前"><button class="main" id="nok">決める</button><button class="sub" id="back">やめる</button>`);
+ const set=()=>{SAVE.name=cleanName($('nm').value);save();$('nm').blur();snd('pick');back()};$('nok').onclick=set;$('nm').onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing&&e.keyCode!=229){e.preventDefault();set()}};$('back').onclick=()=>{snd('tap');$('nm').blur();back()};$('nm').onblur=()=>scrollTo(0,0);$('nm').focus()} // スマホのキーボードでずれた画面を戻す
+// 勝ち抜き戦の入口とランキング（now: 今回の記録に印を付ける）
+const rows=(list,now)=>`<ol class="rank">${list.map((q,i)=>`<li${q==now?' class="now"':''}><i>${i+1}</i><span><b>${myName(q.name)}</b><small>${q.n}番・Lv${q.lv}・${UP[q.main].n}</small></span><strong>${q.s.toLocaleString('ja-JP')}</strong></li>`).join('')}</ol>`;
+const ranking=(n,now)=>SAVE.runs.length?rows(SAVE.runs.slice(0,n),now):'<p class="note">まだ記録がありません</p>';
+function gauntlet(){run=null;mode='title';$('hud').className='off';show(`<h2>勝ち抜き戦</h2><ul><li>倒れるまで続く勝負。番が進むほど、敵が強くなる</li><li>${RUN.rounds}番ごとに関所の主。倒すと次の関所へ</li><li>早く片付けるほど得点が高い</li><li>荷物はなし。消耗品は使えない（減らない）</li></ul>${mainChips()}<button class="main" id="go">挑む</button><button class="sub" id="back">問屋に戻る</button><h3 class="rh">ランキング${netOn()?'':'<small>このスマホの記録</small>'}</h3>${netOn()?`<div class="tabs"><button id="rk-all" aria-pressed="${rankTab=='all'}">全国</button><button id="rk-me" aria-pressed="${rankTab=='me'}">このスマホ</button></div>`:''}${netOn()&&rankTab=='all'?'<div id="wr"></div>':ranking(RUN.keep)}`);
+ if(netOn()){for(const k of['all','me'])$('rk-'+k).onclick=()=>{snd('tap');rankTab=k;const y=$('pn').scrollTop;gauntlet();$('pn').scrollTop=y};showWorld()}
+ mainPick(id=>{const y=$('pn').scrollTop;gauntlet();$('pn').scrollTop=y;$(id).focus({preventScroll:true})});$('go').onclick=runStart;$('back').onclick=()=>{snd('tap');home()}}
+function runOver(){mode='over';ended={ok:0};const r=run,old=runBest(),pay=Math.round(r.score*RUN.pay),d=new Date,z=v=>String(v).padStart(2,'0'),q={s:r.score,n:r.n,lv:P.lv,name:SAVE.name,main:SAVE.main,at:`${d.getFullYear()}/${z(d.getMonth()+1)}/${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`};
+ if(q.s>0){SAVE.runs.push(q);SAVE.runs.sort((a,b)=>b.s-a.s);SAVE.runs=SAVE.runs.slice(0,RUN.keep)}SAVE.money+=pay;SAVE.sum.kill=(SAVE.sum.kill||0)+G.kills;save();hud();const at_=SAVE.runs.indexOf(q),top=q.s>old;
+ show(`<h2>${r.n}番で力つきた</h2><div class="pay run">得点<strong>${q.s.toLocaleString('ja-JP')}</strong>${top?'<div class="new">最高記録！</div>':at_>=0?`${at_+1}位に入りました`:`最高 ${old.toLocaleString('ja-JP')}`}</div>${netOn()&&!ME.off?'<p class="note" id="wn">全国ランキングに送信中…</p>':''}<dl><dt>倒した敵</dt><dd>${G.kills}体</dd><dt>レベル</dt><dd>Lv ${P.lv}</dd><dt>かかった時間</dt><dd>${mmss(r.el)}</dd><dt>もらった銭</dt><dd>+${yen(pay)}</dd></dl>${ranking(5,q)}<div class="foot"><button class="main" id="again">もう一度挑む</button><div class="two"><button class="sub" id="name">名前を変える</button><button class="sub" id="sel">問屋に戻る</button></div></div>`);
+ $('again').onclick=()=>{runStart();snd('start')};$('sel').onclick=()=>{snd('tap');home()};$('name').onclick=()=>{snd('tap');naming(()=>{q.name=SAVE.name;save();gauntlet()})};snd(top&&q.s>0?'win':'lose');
+ const wn=$('wn');if(wn)world().then(({rank})=>{wn.innerHTML=rank?`全国 <b>${rankText(rank)}</b>（あなたの最高 ${ME.s.toLocaleString('ja-JP')}点）`:'全国ランキングにはまだ載っていません'},()=>{wn.textContent='全国ランキングにつながりませんでした（次に開いたとき送ります）'})}
+/* ---------- 全国ランキングとのやりとり ---------- */
+// 1人（1台）につき、一番高い記録を1つだけ載せる。ME: この端末の合言葉と、最後に載せた記録（off: 載せない）
+const netOn=()=>!!(NET.project&&NET.key),ME={id:'',r:'',s:0,name:'',off:0};
+try{const d=JSON.parse(localStorage.getItem('courier-net')||'{}')||{};for(const k in ME)if(typeof d[k]==typeof ME[k])ME[k]=d[k]}catch(_){}
+const saveMe=()=>{try{localStorage.setItem('courier-net',JSON.stringify(ME))}catch(_){}};
+let pass='',passAt=0,board=null,boardAt=0,line=Promise.resolve();
+async function call(url,body,own){const c=new AbortController,t=setTimeout(()=>c.abort(),NET.wait*1000);
+ try{const q=await fetch(`${url}?key=${encodeURIComponent(NET.key)}`,{method:'POST',headers:{...(body instanceof URLSearchParams?{}:{'Content-Type':'application/json'}),...(own?{Authorization:'Bearer '+pass}:{})},body:body instanceof URLSearchParams?body:JSON.stringify(body),signal:c.signal});if(!q.ok)throw Object.assign(Error('net '+q.status),{code:q.status});return await q.json()}finally{clearTimeout(t)}}
+const docs=()=>`projects/${NET.project}/databases/(default)/documents`;
+// 名前もメールも要らない、匿名の登録。2回目からは同じ人として続ける
+async function sign(){if(pass&&Date.now()-passAt<3e6)return;let d=null;
+ if(ME.r)try{d=await call(NET.renew,new URLSearchParams({grant_type:'refresh_token',refresh_token:ME.r}));pass=d.id_token;ME.id=d.user_id;ME.r=d.refresh_token}catch(e){if(e.code!=400)throw e}
+ if(!d){d=await call(NET.login,{returnSecureToken:true});pass=d.idToken;ME.id=d.localId;ME.r=d.refreshToken;ME.s=0;ME.name=''}passAt=Date.now();saveMe()}
+// このスマホの最高記録がまだ載っていなければ載せる（つながらなかった分も、次に開いたときに載る）
+async function post(){const q=SAVE.runs[0],name=SAVE.name;if(!netOn()||ME.off||!q||q.s<ME.s||q.s==ME.s&&name==ME.name)return;const w=v=>({integerValue:String(v)});
+ for(let i=0;;i++)try{await sign();if(q.s<ME.s)return;await call(`${NET.store}/${docs()}:commit`,{writes:[{update:{name:`${docs()}/runs/${ME.id}`,fields:{s:w(q.s),n:w(q.n),lv:w(q.lv),name:{stringValue:name},main:{stringValue:q.main}}},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]}]},1);break}catch(e){if(i||e.code!=401&&e.code!=400)throw e;pass=''}
+ ME.s=q.s;ME.name=name;saveMe();boardAt=0}
+async function fetchBoard(){if(board&&Date.now()-boardAt<NET.keep*1000)return board;const from=[{collectionId:'runs'}],n=v=>clamp(Math.floor(+(v&&v.integerValue)||0),0,1e12);
+ const d=await call(`${NET.store}/${docs()}:runQuery`,{structuredQuery:{from,orderBy:[{field:{fieldPath:'s'},direction:'DESCENDING'}],limit:NET.top}});
+ const list=d.filter(o=>o.document).map(({document:{name:id,fields:f}})=>({id:id.split('/').pop(),s:n(f.s),n:n(f.n),lv:n(f.lv),name:cleanName(f.name&&f.name.stringValue),main:f.main&&f.main.stringValue=='katana'?'katana':'shuriken'}));
+ const i=list.findIndex(q=>q.id==ME.id);let rank=i+1;
+ if(ME.s&&i<0){const c=await call(`${NET.store}/${docs()}:runAggregationQuery`,{structuredAggregationQuery:{structuredQuery:{from,where:{fieldFilter:{field:{fieldPath:'s'},op:'GREATER_THAN',value:{integerValue:String(ME.s)}}},limit:NET.count},aggregations:[{alias:'n',count:{}}]}});rank=n(c[0]&&c[0].result.aggregateFields.n)+1}
+ boardAt=Date.now();return board={list,rank}}
+// 載せてから読む。続けて呼ばれても1つずつ行う
+const world=()=>line=line.catch(()=>{}).then(()=>post().catch(e=>{if(!e.code)throw e})).then(fetchBoard);
+const rankText=v=>v>NET.count?`${NET.count}位より下`:v+'位';
+let rankTab='all';
+function showWorld(){const box=$('wr');if(!box)return;const draw_=h=>{if($('wr')==box)box.innerHTML=h};draw_('<p class="note">読み込み中…</p>');
+ world().then(({list,rank})=>{if($('wr')!=box)return;const mine=list.find(q=>q.id==ME.id);draw_((list.length?rows(list,mine):'<p class="note">まだ記録がありません。一番乗りのチャンス！</p>')+(!mine&&rank&&!ME.off?`<p class="note">あなたは <b>${rankText(rank)}</b>（${ME.s.toLocaleString('ja-JP')}点）</p>`:'')+`<button class="sub" id="off">全国に載せる：${ME.off?'切':'入'}</button><p class="note">${ME.off?'すでに載っている記録は、そのまま残ります':'名前と記録が、ほかの人にも見えます'}</p>`);$('off').onclick=()=>{ME.off=ME.off?0:1;saveMe();snd('tap');showWorld()}},()=>{if($('wr')!=box)return;draw_('<p class="note">つながりませんでした。記録はこのスマホに残っています</p><button class="sub" id="retry">もう一度つなぐ</button>');$('retry').onclick=()=>{snd('tap');showWorld()}})}
 // 問屋の店先
 function drawShop(){const g=$('shop').getContext('2d'),f=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};g.setTransform(2,0,0,2,0,0);g.imageSmoothingEnabled=false;
  f('#f0c98a',0,0,324,128);f('#e9b878',0,40,324,60);f('#c98f5f',0,62,324,40);for(let i=0;i<9;i++)f('#b57d52',i*40-8,56-hash(i,3)*14,30,46);  // 夕焼けと遠くの山
@@ -1859,12 +1989,12 @@ function title(){mode='title';$('hud').className='off';const n=Math.ceil(STAGES.
  STAGES.forEach((_,i)=>{if($('st'+i))$('st'+i).onclick=()=>{snd('tap');brief(i)}})}
 // ステージの説明
 const guideText=t=>t.replace('{lv}',CFG.boss.recommendedLevel).replace('{n}',lack()+'レベル');
-function brief(i){setStage(i);page=Math.floor(i/PAGE);reset();mode='title';$('hud').className='off';show(`<h2>${CFG.name}</h2><p>荷物を守って、${mmss(CFG.timeLimit)} 以内に${CFG.goalName}へ届けよう${CFG.tutorial?'':`<br>ボス推奨 Lv${CFG.boss.recommendedLevel}`}</p>${CFG.tutorial?`<p class="lead">${CFG.tutorial.lead}</p><ol class="steps">${CFG.tutorial.steps.map((t,i)=>`<li><i>${i+1}</i>${guideText(t)}</li>`).join('')}</ol>`:''}<ul>${CFG.guide.map(t=>`<li>${t}</li>`).join('')}</ul>${mainChips()}<button class="main" id="go">出発する</button><button class="sub" id="back">ステージ選択に戻る</button>`);mainPick(id=>{const y=$('pn').scrollTop;brief(i);$('pn').scrollTop=y;$(id).focus({preventScroll:true})});$('back').onclick=()=>{snd('tap');title()};$('go').onclick=()=>{start();setTimeout(()=>snd('start'),60)}}
-function start(){reset();mode='play';hide();$('hud').className='';CFG.tutorial?say(CFG.tutorial.start,4.5,'#ffd95a'):say('経験値を集めて関所へ');hud()}
+function brief(i){run=null;setStage(i);page=Math.floor(i/PAGE);reset();mode='title';$('hud').className='off';show(`<h2>${CFG.name}</h2><p>荷物を守って、${mmss(CFG.timeLimit)} 以内に${CFG.goalName}へ届けよう${CFG.tutorial?'':`<br>ボス推奨 Lv${CFG.boss.recommendedLevel}`}</p>${CFG.tutorial?`<p class="lead">${CFG.tutorial.lead}</p><ol class="steps">${CFG.tutorial.steps.map((t,i)=>`<li><i>${i+1}</i>${guideText(t)}</li>`).join('')}</ol>`:''}<ul>${CFG.guide.map(t=>`<li>${t}</li>`).join('')}</ul>${mainChips()}<button class="main" id="go">出発する</button><button class="sub" id="back">ステージ選択に戻る</button>`);mainPick(id=>{const y=$('pn').scrollTop;brief(i);$('pn').scrollTop=y;$(id).focus({preventScroll:true})});$('back').onclick=()=>{snd('tap');title()};$('go').onclick=()=>{start();setTimeout(()=>snd('start'),60)}}
+function start(){run=null;reset();mode='play';hide();$('hud').className='';CFG.tutorial?say(CFG.tutorial.start,4.5,'#ffd95a'):say('経験値を集めて関所へ');hud()}
 // 奥義：巻物を持ち、武器とスキルがそろうと、取るまで必ず選択肢に出る
 const ougiReady=k=>own(k)&&!up[k]&&up[ARTS[k].of]>0&&up[ARTS[k].by]>0&&up[ARTS[k].of]+up[ARTS[k].by]>=CFG.ougi.ready;
 function levelUp(){
- pend--;mode='level';const pool=Object.keys(UP).filter(k=>!OUGI.includes(k)&&(up[k]||0)<MAXUP&&(up[k]||!MAIN.includes(k)&&!dropped(k)&&(!ARTS[k]||SAVE.swap[k]))),pick=OUGI.filter(ougiReady).slice(0,2);
+ pend--;mode='level';const pool=Object.keys(UP).filter(k=>!OUGI.includes(k)&&(up[k]||0)<MAXUP&&!(run&&k=='pack')&&(up[k]||!MAIN.includes(k)&&!dropped(k)&&(!ARTS[k]||SAVE.swap[k]))),pick=OUGI.filter(ougiReady).slice(0,2);
  while(pick.length<3&&pool.length)pick.push(pool.splice(Math.random()*pool.length|0,1)[0]);
  while(pick.length<3)pick.push('rice');
  show(`<h2>レベル ${P.lv-pend}！</h2><p style="margin:4px 0 0">強化を1つ選ぶ（時間は止まっています）</p>`+pick.map(k=>{if(k=='rice')return`<button class="card" data-k="rice"><em style="--k:#5f8a3a">飯</em><b>おにぎり</b><span>体力を30回復</span></button>`;const u=UP[k],l=(up[k]||0)+1;return`<button class="card${ARTS[k]&&ARTS[k].of?' ougi':''}" data-k="${k}"><em style="--k:${u.k}">${u.i}</em><b>${u.n}<small>${ARTS[k]&&ARTS[k].of?'奥義':l==1?'新しく覚える':`強化 ${l}/${MAXUP}`}</small></b><span>${u.d(l)}</span></button>`}).join(''));
@@ -1878,7 +2008,7 @@ function offer(){
  show(`<div class="talk"><canvas id="npc" width="37" height="46"></canvas><div class="bub">${q.text.join('<br>')}</div></div><dl><dt>届けたときの報酬</dt><dd>+${q.reward}${CFG.reward.unit}</dd>${q.slow?`<dt>移動の速さ</dt><dd>-${pct(q.slow)}</dd>`:''}${q.fragile?`<dt>荷物の傷みやすさ</dt><dd>+${pct(q.fragile)}</dd>`:''}${q.light?`<dt>明かりの広さ</dt><dd>+${pct(q.light)}</dd>`:''}${q.lure?`<dt>寄ってくる敵</dt><dd>+${pct(q.lure)}</dd>`:''}${q.rain?`<dt>矢の雨</dt><dd>+${pct(q.rain)}・${CFG.volley.count}→${q.rainCount}か所</dd>`:''}${q.wet?`<dt>濡れたときの傷み</dt><dd>+${pct(q.wet)}</dd>`:''}${q.melt?`<dt>溶ける速さ</dt><dd>10秒で荷物 -${+(q.melt*10).toFixed(1)}</dd>`:''}${q.burnUp?`<dt>燃えたときの傷み</dt><dd>+${pct(q.burnUp)}</dd>`:''}${q.high?`<dt>満潮の長さ</dt><dd>+${q.high}秒</dd>`:''}${q.march?`<dt>百鬼夜行</dt><dd>${CFG.parade.every}→${q.march}秒ごと</dd>`:''}${q.mirror?`<dt>ボスの分身</dt><dd>本物が光る</dd>`:''}</dl><button class="main" id="yes">引き受ける</button><button class="sub" id="no">今回は断る</button>`);
  person($('npc').getContext('2d'),18,26,LOOK[CFG.look].npc);const t0=performance.now(),go=v=>()=>{if(mode=='offer'&&performance.now()-t0>250)answer(v)};$('yes').onclick=go(1);$('no').onclick=go(0)}
 function answer(yes){mode='play';hide();if(yes){G.extra=1;snd('take');ring(P.x,P.y,80,'#ffd95a',.5);say(CFG.request.taken);if(CFG.request.march&&!G.march)G.prT=Math.min(G.prT,CFG.request.march)}else snd('tap');hud()}
-function pauseGame(){if(mode!='play')return;mode='pause';snd('tap');show(`<h2>一時停止</h2><canvas id="bigmap"></canvas><button class="main" id="rs">続ける</button><button class="sub" id="snd">${soundLabel()}</button><div class="two"><button class="sub" id="rt">やり直す</button><button class="sub" id="sel">問屋に戻る</button></div>`);soundButton();{const w=240,h=Math.min(260,Math.max(150,innerHeight-330)),c=$('bigmap'),m=mapBase(w,h,2);c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.drawImage(m.img,0,0);g.scale(2,2);mapDot(g,m,w,h,0,0,6)}$('rs').onclick=resume;$('rt').onclick=start;$('sel').onclick=()=>{snd('tap');home()}}
+function pauseGame(){if(mode!='play')return;mode='pause';snd('tap');show(`<h2>一時停止</h2>${run?`<p>${run.n}番・得点 ${run.score.toLocaleString('ja-JP')}<br>やめると、この勝負の得点は残りません</p>`:'<canvas id="bigmap"></canvas>'}<button class="main" id="rs">続ける</button><button class="sub" id="snd">${soundLabel()}</button><div class="two"><button class="sub" id="rt">やり直す</button><button class="sub" id="sel">問屋に戻る</button></div>`);soundButton();if(!run){const w=240,h=Math.min(260,Math.max(150,innerHeight-330)),c=$('bigmap'),m=mapBase(w,h,2);c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.drawImage(m.img,0,0);g.scale(2,2);mapDot(g,m,w,h,0,0,6)}$('rs').onclick=resume;$('rt').onclick=()=>run?runStart():start();$('sel').onclick=()=>{snd('tap');home()}}
 function resume(){snd('tap');mode='play';hide()}
 function finish(ok,why){
  mode='over';const c=cargoP(),r=CFG.reward,left=Math.ceil(G.t-1e-6),ex=G.extra?CFG.request.reward:0,full=r.base+left*r.perSecond+ex,pay=ok?Math.round(full*c/100):0;SAVE.money+=pay;ended={ok,why,pay,cargo:c,left,lv:P.lv};const had=cleared(stage),{got,best}=record(ended);if(!had&&ok)page=-1;save();hud();
