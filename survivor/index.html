@@ -264,9 +264,9 @@ const COMMON={
   makibishi:{damage:[9,12,15,18,22], cooldown:[.6,.55,.5,.45,.4], radius:15, last:7, hits:4, boss:0.5}, // last: 残る秒数 / hits: 1つで当たる敵の数 / boss: ボスへのダメージの倍率
   shikigami:{damage:[16,20,20,24,26], count:[1,1,2,2,3], cooldown:[1.8,1.7,1.8,1.7,1.9], range:260, speed:340}
  },
- // 奥義（武器が ready 段階以上で、組み合わせのスキルも持っていると選べる）
+ // 奥義（武器と組み合わせのスキルを両方持っていて、レベルの合計が ready 以上なら選べる）
  ougi:{
-  ready:4,
+  ready:5,
   fuma:  {damage:34, cooldown:2.2, radius:26, speed:430, out:215}, // ボス戦では手裏剣1回分と入れ替わるだけで、威力の合計は変わらない
   iai:   {wait:0.8, reach:1.25, damage:0.3},                       // 止まって構える秒数 / 届く距離の倍率 / 威力の上乗せ
   daisharin:{damage:0.3},                                          // 回し棒の威力の上乗せ
@@ -1609,9 +1609,9 @@ function shop(){
  const goods=()=>sale.map(k=>{const o=GOODS[k];return o.unlock!==undefined&&!cleared(o.unlock)?lock(k,o):row(k,o,'',o.note,has(k)?'所持':yen(o.price),canGood(k))}).join('')+`<p class="note">${sale.filter(k=>k!='cord').map(k=>GOODS[k].name).join('・')}は、どれか1つだけ持てます。<br>持ち替えると、今の品の代金が戻ります。</p>`;
  const secret=()=>{const ok=cleared(SECRET.unlockStage);return Object.entries(SECRET.items).map(([k,o])=>ok?row(k,o,'',o.note,own(k)?'所持':yen(o.price[0]),!own(k)&&SAVE.money>=o.price[0]):row(k,o,'',o.note,'未解放',false).replace('"item"','"item lock"')).join('')+(ok?mainChips():`<p class="note">「${STAGES[SECRET.unlockStage].name}」をクリアすると買えるようになります。</p>`)};
  // 技：買ったあと、入れ替えるスキルを選ぶ
- const art=([k,o])=>{if(!open(k))return lock(k,o);const need=o.of?`<br>${UP[o.of].n} Lv${COMMON.ougi.ready}＋${UP[o.by].n}で選べる${dropped(o.by)||dropped(o.of)?`<b class="late">（今は「${UP[dropped(o.by)?o.by:o.of].n}」を外している）</b>`:''}`:'';
+ const art=([k,o])=>{if(!open(k))return lock(k,o);const need=o.of?`<br>${UP[o.of].n}と${UP[o.by].n}の合計Lv${COMMON.ougi.ready}で選べる${dropped(o.by)||dropped(o.of)?`<b class="late">（今は「${UP[dropped(o.by)?o.by:o.of].n}」を外している）</b>`:''}`:'';
   return row(k,o,'',o.note+need,own(k)?'所持':yen(o.price[0]),!own(k)&&SAVE.money>=o.price[0])+(o.swap&&own(k)?`<p class="pick">「${o.name}」と入れ替えるスキル</p><div class="chips">${['',...SWAP].map(q=>{const used=q&&dropped(q)&&SAVE.swap[k]!=q;return`<button id="sw-${k}-${q||'none'}" aria-pressed="${(SAVE.swap[k]||'')==q}" ${used?'aria-disabled="true"':''}>${q?UP[q].n:'使わない'}</button>`}).join('')}</div>`:'')};
- const arts=()=>Object.entries(ARTS).filter(([,o])=>!o.of).map(art).join('')+`<p class="pick">奥義の巻物</p>`+Object.entries(ARTS).filter(([,o])=>o.of).map(art).join('')+`<p class="note">条件がそろうと、レベルアップの選択肢に奥義が出ます。</p>`;
+ const arts=()=>Object.entries(ARTS).filter(([,o])=>!o.of).map(art).join('')+`<p class="pick">奥義の巻物</p>`+Object.entries(ARTS).filter(([,o])=>o.of).map(art).join('')+`<p class="note">両方を覚えていて、レベルの合計が${COMMON.ougi.ready}以上になると、レベルアップの選択肢に奥義が出ます。</p>`;
  show(`<div class="tabs t4">${[['gear','道具'],['goods','消耗品'],['secret','秘蔵の品'],['arts','技']].map(([k,n])=>`<button id="tab-${k}" aria-pressed="${k==shopTab}">${n}</button>`).join('')}</div>${purse()}${{gear:gears,goods,secret,arts}[shopTab]()}<button class="sub" id="back">問屋に戻る</button>`);
  const redo=id=>{const y=$('pn').scrollTop;shop();$('pn').scrollTop=y;$(id).focus({preventScroll:true})};
  for(const k of['gear','goods','secret','arts'])$('tab-'+k).onclick=()=>{shopTab=k;snd('tap');shop();$('tab-'+k).focus({preventScroll:true})};
@@ -1639,7 +1639,7 @@ const guideText=t=>t.replace('{lv}',CFG.boss.recommendedLevel).replace('{n}',lac
 function brief(i){setStage(i);reset();mode='title';$('hud').className='off';show(`<h2>${CFG.name}</h2><p>荷物を守って、${mmss(CFG.timeLimit)} 以内に${CFG.goalName}へ届けよう${CFG.tutorial?'':`<br>ボス推奨 Lv${CFG.boss.recommendedLevel}`}</p>${CFG.tutorial?`<p class="lead">${CFG.tutorial.lead}</p><ol class="steps">${CFG.tutorial.steps.map((t,i)=>`<li><i>${i+1}</i>${guideText(t)}</li>`).join('')}</ol>`:''}<ul>${CFG.guide.map(t=>`<li>${t}</li>`).join('')}</ul>${mainChips()}<button class="main" id="go">出発する</button><button class="sub" id="back">ステージ選択に戻る</button>`);mainPick(id=>{const y=$('pn').scrollTop;brief(i);$('pn').scrollTop=y;$(id).focus({preventScroll:true})});$('back').onclick=()=>{snd('tap');title()};$('go').onclick=()=>{start();setTimeout(()=>snd('start'),60)}}
 function start(){reset();mode='play';hide();$('hud').className='';CFG.tutorial?say(CFG.tutorial.start,4.5,'#ffd95a'):say('経験値を集めて関所へ');hud()}
 // 奥義：巻物を持ち、武器とスキルがそろうと、取るまで必ず選択肢に出る
-const ougiReady=k=>own(k)&&!up[k]&&(up[ARTS[k].of]||0)>=CFG.ougi.ready&&up[ARTS[k].by]>0;
+const ougiReady=k=>own(k)&&!up[k]&&up[ARTS[k].of]>0&&up[ARTS[k].by]>0&&up[ARTS[k].of]+up[ARTS[k].by]>=CFG.ougi.ready;
 function levelUp(){
  pend--;mode='level';const pool=Object.keys(UP).filter(k=>!OUGI.includes(k)&&(up[k]||0)<MAXUP&&(up[k]||!MAIN.includes(k)&&!dropped(k)&&(!ARTS[k]||SAVE.swap[k]))),pick=OUGI.filter(ougiReady).slice(0,2);
  while(pick.length<3&&pool.length)pick.push(pool.splice(Math.random()*pool.length|0,1)[0]);
