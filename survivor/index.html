@@ -212,7 +212,8 @@ const COMMON={
  weapons:{
   shuriken:{damage:14, count:[1,2,2,3,4], cooldown:[.7,.65,.55,.5,.42], pierce:[0,0,1,1,2], speed:420},
   katana:  {damage:[72,88,106,128,154], cooldown:[1.6,1.5,1.38,1.26,1.12], reach:[66,71,76,83,90], arc:[90,100,110,120,135], // reach: 届く距離 / arc: 一度に斬れる角度（度）
-            still:0.2,   // 止まっている間の攻撃速度（0.2 = +20%）
+            still:0.2,        // 止まっている間の攻撃速度（0.2 = +20%）
+            stillDamage:0.15, // 斬る瞬間に止まっていると上がる威力（0.15 = +15%）
             knockback:4}, // 押し戻す力の倍率（feel.knockback の何倍か）
   staff:   {damage:9,  count:[1,2,3,4,5], radius:66, spin:3.2, hitEvery:.4},
   smoke:   {damage:[5,7,9,12,15], radius:[60,70,80,92,105], every:.5},
@@ -242,7 +243,7 @@ const GOODS={
 const SECRET={
  unlockStage:2,
  items:{
-  katana:{name:'刀',          i:'刀',k:'#8c2430',price:[10000],note:'近くの敵を斬る高威力の武器。止まると速く振る。手裏剣の代わりに持ち込む'},
+  katana:{name:'刀',          i:'刀',k:'#8c2430',price:[10000],note:'近くの敵を斬る高威力の武器。止まると速く強く振る。手裏剣の代わりに持ち込む'},
   luck:  {name:'幸運のお守り',i:'運',k:'#b8860b',price:[30000],effect:0.05,note:'敵の落とす経験値が、5%の確率で2倍になる'} // effect: 確率（変えたら note も直す）
  }
 };
@@ -547,7 +548,6 @@ const STAGES=[
    keepAway:0,
    recommendedLevel:14,
    hp:9600, speed:78,
-   resist:{shuriken:-0.25},                       // 顔は手裏剣に弱い（マイナスは、その分ダメージが増える）
    contactDamage:26,
    waveDamage:34, waveSpeed:190, waveGap:52,      // 大波：威力 / 速さ / 切れ目の広さ（中心から端まで）
    waveRows:[2,3], waveEvery:1.1,                 // 波の列の数 [前半, 体力半分以下] / 次の列までの秒数
@@ -631,7 +631,7 @@ function soundButton(){const b=$('snd');b.onclick=()=>{AU.on=!AU.on;try{localSto
 const pct=v=>Math.round(v*100)+'%',WP=COMMON.weapons,PS=COMMON.passives,MAXUP=5;
 const UP={
  shuriken:{n:'手裏剣',i:'投',k:'#46536a',d:l=>`一番近い敵へ投げる。${WP.shuriken.count[l-1]}枚${WP.shuriken.pierce[l-1]?`・${WP.shuriken.pierce[l-1]}体貫通`:''}`},
- katana:{n:'刀',i:'刀',k:'#8c2430',d:l=>`一番近い敵のほうを斬る。威力${WP.katana.damage[l-1]}・届く距離${WP.katana.reach[l-1]}。止まると速く振る`},
+ katana:{n:'刀',i:'刀',k:'#8c2430',d:l=>`一番近い敵のほうを斬る。威力${WP.katana.damage[l-1]}・届く距離${WP.katana.reach[l-1]}。止まって斬ると威力+${pct(WP.katana.stillDamage)}、振りも速い`},
  staff:{n:'回し棒',i:'棒',k:'#8a5a2c',d:l=>`まわりを回って敵を打つ。${WP.staff.count[l-1]}本`},
  smoke:{n:'厄除けの煙',i:'煙',k:'#7a5a94',d:l=>`近くの敵に続けてダメージ。広さ${WP.smoke.radius[l-1]}`},
  bomb:{n:'爆竹',i:'爆',k:'#c8432f',d:l=>`敵の群れへ投げて爆発。威力${WP.bomb.damage[l-1]}`},
@@ -1009,7 +1009,7 @@ function slash(l,cdr,T,dt){
  let t=null,m=R+70;for(const e of T)if(e.hp>0){const g=gap(e);if(g<m){m=g;t=e}}
  if(!t)return;const a=Math.atan2(t.y-P.y,t.x-P.x);P.aim=turn(P.aim+turn(a-P.aim)*Math.min(1,dt*14));if(P.cd>0||m>R)return;P.aim=a;
  const q=T.filter(e=>e.hp>0&&gap(e)<=R&&Math.abs(turn(Math.atan2(e.y-P.y,e.x-P.x)-a))<half+Math.asin(Math.min(1,e.r/(hyp(e.x-P.x,e.y-P.y)||1))));
- P.cd=w.cooldown[l-1]*cdr;P.side=-(P.side||-1);fx.push({k:'c',a,half,r:R,d:P.side,t:.2,m:.2});snd('slash');for(const e of q)strike(e,w.damage[l-1],'katana')}
+ P.cd=w.cooldown[l-1]*cdr;P.side=-(P.side||-1);fx.push({k:'c',a,half,r:R,d:P.side,t:.2,m:.2});snd('slash');for(const e of q)strike(e,w.damage[l-1]*(P.moving?1:1+w.stillDamage),'katana')}
 // 持っている薬草・巻物を使う（むだになるときは使わない）
 function useItem(){
  const k=SAVE.item;if(!k||mode!='play')return;
