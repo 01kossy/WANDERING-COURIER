@@ -175,7 +175,7 @@ dt{color:#6f6350}dd{margin:0;text-align:right;font-weight:700;font-variant-numer
    まだ読んでいないお知らせがあれば、ページを開いたときに1回だけ出る。問屋の「お知らせ」からいつでも読める
    ============================================================ */
 const NEWS=[
- {at:'2026/12/31 19:54', text:'問屋でBGMが流れるようになりました。'},
+ {at:'2026/12/31 20:09', text:'BGMが付きました。問屋、道中、ボス戦で曲が変わります。'},
  {at:'2026/12/31 19:29', text:'スマホのホーム画面に追加する手順を、問屋の「アプリにする」から見られるようにしました。'},
  {at:'2026/12/31 18:48', text:'ホーム画面に追加すると、アプリのように全画面で遊べるようになりました。'},
  {at:'2026/12/31 18:48', text:'「戦績・実績」に、データの引き継ぎを追加しました。ホーム画面のアプリや新しいスマホで続きから遊べます。'},
@@ -298,7 +298,7 @@ const COMMON={
  // ---- 音と手応え ----
  feel:{
   volume:0.6,            // 効果音の大きさ（0〜1）
-  bgm:0.5, bgmIn:1, bgmOut:0.7, // 問屋のBGMの大きさ（0〜1）・鳴り始めと消えるまでの秒数
+  bgm:{asa:0.5, kaze:0.35, nushi:0.35}, bgmIn:0.8, bgmOut:0.7, // BGMの大きさ（0〜1。asa: 問屋 / kaze: 道中 / nushi: ボス戦）・鳴り始めと消えるまでの秒数
   hitStop:0.04,          // 被弾や大物撃破のとき一瞬止まる時間（秒、0で無し）
   hurtPose:0.5,          // 被弾した絵を見せる時間（秒。player.invincible より短く）
   bossSlow:0.9,          // ボス撃破時にゆっくりになる時間（秒、0で無し）
@@ -919,10 +919,14 @@ const SND={ // [最短の間隔（秒）, 鳴らし方]
  lose:[.5,()=>{koto([7,3,0,-5],.17,.26);drum(.7,.6,75)}]
 };
 function snd(k){const c=AU.c;if(!AU.on||!c||c.state!='running')return;const t=c.currentTime;if(t-(AU.last[k]??-9)<SND[k][0])return;AU.last[k]=t;SND[k][1]()}
-// 「朝の問屋」：琴と笛。音声ファイルは使わず、楽譜から1周分（16小節・約38秒）の音を計算して、くり返し流す
-function bgmMake(SR){
- const beat=60/100,N=Math.round(64*beat*SR),mix=new Float32Array(N),wet=new Float32Array(N);let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/1073741824-1; // 毎回同じ音になるよう、乱数は専用
- const hz=n=>{const m=/^([A-G])(#?)(\d)$/.exec(n);return 440*2**(({C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]]+(m[2]?1:0)+12*(m[3]-4)-9)/12)},time=e=>e*beat/2; // e：8分音符の位置
+/* ---------- BGM：音声ファイルは使わず、楽譜から1周分の音を計算して、くり返し流す ---------- */
+function bgmMake(SR,name){
+const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};let KEY=0; // 曲全体を半音いくつ上げるか
+const hz=n=>{const m=/^([A-G])([#b]?)(\d)$/.exec(n);if(!m)throw Error('音名 '+n);return 440*2**((NOTE[m[1]]+(m[2]=='#')-(m[2]=='b')+12*(m[3]-4)-9+KEY)/12)};
+// bpm：速さ、bars：小節数、swing：裏拍の位置（0.5=まっすぐ）、key：半音いくつ上げるか
+function band(bpm,bars,swing=.5,key=0){KEY=key;
+ const beat=60/bpm,N=Math.round(bars*4*beat*SR),mix=new Float32Array(N),wet=new Float32Array(N);let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/1073741824-1;
+ const time=e=>{const q=Math.floor(e/2),r=e-q*2;return(q+(r<1?r*swing:swing+(r-1)*(1-swing)))*beat}; // e：8分音符の位置
  const put=(t,d,v,rev,f)=>{const a=Math.round(t*SR),n=Math.round(d*SR);for(let i=0;i<n;i++){const s=f(i/SR,i)*v,k=(a+i)%N;mix[k]+=s;wet[k]+=s*rev}};
  // はじく弦（Karplus-Strong）：decay=余韻の長さ、soft=音のやわらかさ、skin=胴を打つ音
  const pluck=(f,t,v,{decay=1.6,soft=.5,skin=0,rev=.25,pos=.13}={})=>{const L=SR/f-.5,M=Math.floor(L),fr=L-M,b=new Float32Array(M+2);let p=0;for(let i=0;i<M+2;i++){p+=(rnd()-p)*(1-soft);b[i]=p}
@@ -933,28 +937,45 @@ function bgmMake(SR){
   const k=2*Math.sin(Math.PI*Math.min(.24,f*2/SR));n1+=k*n2;n2+=k*(rnd()-n1-.5*n2);return a*(Math.sin(ph)+h2*Math.sin(ph*2+.4)+h3*Math.sin(ph*3+1)+n2*breath*(1+2.5*Math.exp(-s*18)))*.4})};
  const drum=(t,v,{f0=130,f1=58,d=.5,k=9,click=.25,rev=.25}={})=>{let ph=0,l=0;put(t,d,v,rev,s=>{ph+=(f1+(f0-f1)*Math.exp(-s*28))/SR*2*Math.PI;l+=(rnd()-l)*.35;return(Math.sin(ph)*Math.exp(-s*k)+l*click*Math.exp(-s*70))*Math.min(1,s*900)*Math.min(1,(d-s)*30)})};
  const bell=(t,v,f=2350,d=.5,rev=.4)=>put(t,d,v,rev,s=>(Math.sin(s*f*6.2832)+.6*Math.sin(s*f*1.51*6.2832)+.35*Math.sin(s*f*2.36*6.2832))*Math.exp(-s*(4.2/d))*.3*Math.min(1,s*1500));
- // 楽譜 'D5 2,E5 1,r 2'（数字は8分音符いくつ分か。r は休み）
- const play=(at,score,fn)=>{let e=at*8;for(const w of score.split(/[,|]/)){const[n,l]=w.split(' ');if(n!='r')fn(hz(n),time(e),time(+l));e+= +l}};
- // 打ち物（1文字=8分音符）
+ // 楽譜 'D5 2,E5 1,r 2'（数字は8分音符いくつ分か）を鳴らす
+ const play=(at,score,fn)=>{let e=at*8;for(const w of score.split(/[,|]\s*/)){const[n,l]=w.trim().split(' ');if(n!='r')fn(hz(n),time(e),time(e+ +l)-time(e),e);e+= +l}if((e/8)%1)throw Error('小節が合わない '+e/8+' '+score.slice(0,20));return e/8};
+ // 打ち物 'x..o....'（1文字=8分音符。bars小節くり返す）
  const beatz=(at,bars,pat,map)=>{for(let b=0;b<bars*8;b++){const c=pat[b%pat.length];if(map[c])map[c](time(at*8+b))}};
- const mel='A4 2,B4 1,D5 1,E5 2,D5 2|F#5 3,E5 1,D5 2,B4 2|A4 2,B4 1,D5 1,E5 2,F#5 2|E5 6,r 2|A4 2,B4 1,D5 1,E5 2,D5 2|F#5 3,A5 1,F#5 2,E5 2|D5 2,E5 1,D5 1,B4 2,A4 2|D5 6,r 2|A5 3,B5 1,A5 2,F#5 2|E5 3,F#5 1,A5 4|B5 2,A5 1,F#5 1,E5 2,D5 2|E5 6,r 2|F#5 2,E5 1,D5 1,B4 2,D5 2|E5 2,F#5 1,E5 1,D5 2,B4 2|A4 2,B4 1,D5 1,E5 2,F#5 1,E5 1|D5 6,r 2';
-  play(0,mel,(f,t,d)=>pluck(f,t,.62,{decay:2.2,soft:.68,pos:.22}));
-  const C={D:['D3','A3','D4','F#4'],B:['B2','F#3','B3','D4'],G:['G2','D3','G3','B3'],A:['A2','E3','A3','E4']};[...'DBGADBGDDAGABGAD'].forEach((c,i)=>[0,1,2,3,2,1,2,1].forEach((k,j)=>pluck(hz(C[c][k]),time(i*8+j),j?.2:.34,{decay:1.8,soft:.74,pos:.22})));
-  play(8,'A5 3,B5 1,A5 2,F#5 2|E5 3,F#5 1,A5 4|B5 2,A5 1,F#5 1,E5 2,D5 2|E5 8',(f,t,d)=>wind(f,t,d*.95,.15,{breath:.1}));play(12,'D5 4,B4 4|B4 4,D5 4|E5 4,E5 4|D5 8',(f,t,d)=>wind(f,t,d*.95,.1,{breath:.1}));
-  beatz(0,16,'x..w..w.x..w.ww.',{x:t=>drum(t,.34,{f0:110,f1:62,k:10,click:.08}),w:t=>drum(t,.13,{f0:820,f1:620,d:.09,k:48,click:.3})});for(const i of[0,8,12])bell(time(i*8),.1,2100,1.4);
  const done=(room=.5)=>{ // 残響は2周回して、つなぎ目をなくす
   const out=new Float32Array(N),cs=[1557,1777,1999,2203].map(n=>({b:new Float32Array(n),i:0,l:0})),as=[347,113].map(n=>({b:new Float32Array(n),i:0}));let dc=0;
   for(let q=0;q<2;q++)for(let i=0;i<N;i++){let s=0;for(const c of cs){const y=c.b[c.i];c.l+=(y-c.l)*.55;c.b[c.i]=wet[i]+c.l*.8;c.i=(c.i+1)%c.b.length;s+=y}for(const a of as){const y=a.b[a.i],x=s+y*-.5;a.b[a.i]=s+y*.5;s=y-.5*s;a.i=(a.i+1)%a.b.length}if(q)out[i]=mix[i]+s*.25*room}
   let e=0;for(const x of out)dc+=x/N;for(const x of out)e+=(x-dc)**2;const g=.13/Math.sqrt(e/N);for(let i=0;i<N;i++)out[i]=Math.tanh((out[i]-dc)*g*1.15)/1.15;return out};
- return done(.6)}
-const BGM={on:true,data:null,wait:0,now:null};try{BGM.on=localStorage.getItem('courier-bgm')!='off'}catch(_){}
-// 計算は裏で行う（できない環境では、その場で計算する）
-function bgmLoad(){if(BGM.data||BGM.wait||!BGM.on)return;BGM.wait=1;const SR=32000,ok=d=>{BGM.data=d;BGM.wait=0;bgmStep()},here=()=>setTimeout(()=>{try{ok(bgmMake(SR))}catch(_){}},50);
- try{const u=URL.createObjectURL(new Blob([`${bgmMake};const d=bgmMake(${SR});postMessage(d,[d.buffer])`],{type:'text/javascript'})),w=new Worker(u),end=()=>{w.terminate();URL.revokeObjectURL(u)};w.onmessage=e=>{end();ok(e.data)};w.onerror=e=>{e.preventDefault();end();here()}}catch(_){here()}}
-// 問屋や支度の画面（mode が title）の間だけ流す
-function bgmStep(){const c=AU.c,want=BGM.on&&mode=='title'&&!document.hidden,F=CFG.feel;if(!c||c.state!='running')return;
- if(want&&!BGM.now&&BGM.data){if(!BGM.buf){BGM.buf=c.createBuffer(1,BGM.data.length,32000);BGM.buf.getChannelData(0).set(BGM.data)}const s=c.createBufferSource(),g=c.createGain();s.buffer=BGM.buf;s.loop=true;s.connect(g);g.connect(c.destination);g.gain.setValueAtTime(0,c.currentTime);g.gain.linearRampToValueAtTime(F.bgm,c.currentTime+F.bgmIn);s.start();BGM.now={s,g}}
- else if(!want&&BGM.now){const{s,g}=BGM.now,t=c.currentTime;BGM.now=null;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,F.bgmOut/4);s.stop(t+F.bgmOut*1.5)}}
+ return{beat,N,time,pluck,wind,drum,bell,play,beatz,done}}
+const SONGS={
+ // 朝の問屋：琴と笛。明るい五音（ヨナ抜き長音階）
+ asa(){const b=band(100,16),mel='A4 2,B4 1,D5 1,E5 2,D5 2|F#5 3,E5 1,D5 2,B4 2|A4 2,B4 1,D5 1,E5 2,F#5 2|E5 6,r 2|A4 2,B4 1,D5 1,E5 2,D5 2|F#5 3,A5 1,F#5 2,E5 2|D5 2,E5 1,D5 1,B4 2,A4 2|D5 6,r 2|A5 3,B5 1,A5 2,F#5 2|E5 3,F#5 1,A5 4|B5 2,A5 1,F#5 1,E5 2,D5 2|E5 6,r 2|F#5 2,E5 1,D5 1,B4 2,D5 2|E5 2,F#5 1,E5 1,D5 2,B4 2|A4 2,B4 1,D5 1,E5 2,F#5 1,E5 1|D5 6,r 2';
+  b.play(0,mel,(f,t,d)=>b.pluck(f,t,.62,{decay:2.2,soft:.68,pos:.22}));
+  const C={D:['D3','A3','D4','F#4'],B:['B2','F#3','B3','D4'],G:['G2','D3','G3','B3'],A:['A2','E3','A3','E4']};[...'DBGADBGDDAGABGAD'].forEach((c,i)=>[0,1,2,3,2,1,2,1].forEach((k,j)=>b.pluck(hz(C[c][k]),b.time(i*8+j),j?.2:.34,{decay:1.8,soft:.74,pos:.22})));
+  b.play(8,'A5 3,B5 1,A5 2,F#5 2|E5 3,F#5 1,A5 4|B5 2,A5 1,F#5 1,E5 2,D5 2|E5 8',(f,t,d)=>b.wind(f,t,d*.95,.15,{breath:.1}));b.play(12,'D5 4,B4 4|B4 4,D5 4|E5 4,E5 4|D5 8',(f,t,d)=>b.wind(f,t,d*.95,.1,{breath:.1}));
+  b.beatz(0,16,'x..w..w.x..w.ww.',{x:t=>b.drum(t,.34,{f0:110,f1:62,k:10,click:.08}),w:t=>b.drum(t,.13,{f0:820,f1:620,d:.09,k:48,click:.3})});for(const i of[0,8,12])b.bell(b.time(i*8),.1,2100,1.4);return b.done(.6)},
+ // 風の道：琴の流れる分散和音と、のびやかな笛。イ長調の五音
+ kaze(){const b=band(112,32,.5,2),C={G:['G3','D4','G4','B4','D5'],D:['D3','A3','D4','A4','D5'],E:['E3','B3','E4','G4','B4'],A:['A3','E4','A4','B4','E5'],C:['C4','G4','C5','E5','G5']},A='D5 4,E5 2,G5 2|A5 6,G5 2|E5 4,D5 2,B4 2|D5 8|D5 4,E5 2,G5 2|B5 4,A5 2,G5 2|E5 3,G5 1,A5 2,E5 2|G5 8',B='B5 4,A5 2,G5 2|A5 4,E5 4|G5 4,E5 2,D5 2|E5 6,r 2|B5 3,D6 1,B5 2,A5 2|G5 3,A5 1,G5 2,E5 2|D5 2,E5 2,G5 2,A5 2|G5 6,r 2';
+  const ko=v=>(f,t)=>b.pluck(f,t,v,{decay:2,soft:.66,pos:.2}),fl=v=>(f,t,d)=>b.wind(f,t,d*.95,v,{breath:.12});
+  [...'GDEGGECG'+'GDEGGECG'+'EACEGCDG'+'GDEGGECG'].forEach((c,i)=>{for(let j=0;j<16;j++)b.pluck(hz(C[c][[0,1,2,3,4,3,2,1][j%8]]),b.time(i*8+j/2),j%8?.13:.27,{decay:1.1,soft:.72,pos:.22,rev:.2})});
+  b.play(0,A,ko(.5));b.play(8,A,fl(.17));b.play(16,B,fl(.18));b.play(16,B,ko(.24));b.play(24,A,fl(.12));b.play(24,A,ko(.42));
+  const D={x:t=>b.drum(t,.3,{f0:105,f1:60,k:9,click:.06}),w:t=>b.drum(t,.09,{f0:820,f1:620,d:.09,k:48,click:.3})};b.beatz(0,8,'x..w..w.',D);b.beatz(8,24,'x..wx.w.x..wx.ww',D);for(const i of[0,8,16,24])b.bell(b.time(i*8),.08,2217,1.4);return b.done(.6)},
+ // 関所の主：太鼓と低い三味線。半音のある緊張した音階（ボス戦用）
+ nushi(){const b=band(152,24,.5,2),R='E3 1,E3 1,F3 1,E3 1,B3 1,E3 1,C4 1,B3 1|E3 1,E3 1,F3 1,E3 1,A3 1,F3 1,E3 2',S='A3 1,A3 1,C4 1,A3 1,E4 1,A3 1,F4 1,E4 1|A3 1,A3 1,C4 1,A3 1,E4 1,C4 1,B3 2',M='E5 4,F5 2,E5 2|C5 2,B4 6|E5 2,F5 2,A5 2,F5 2|E5 8|B5 4,C6 2,B5 2|A5 2,F5 2,E5 4|F5 2,E5 2,C5 2,B4 2|E5 6,r 2';
+  const sh=v=>(f,t)=>b.pluck(f,t,v,{decay:.6,soft:.18,skin:.3,pos:.08,rev:.15});[R,R,R,R,R,R,S,S,R,R,R,R].forEach((x,i)=>{b.play(i*2,x,sh(.46));b.play(i*2,x,(f,t)=>b.pluck(f/2,t,.26,{decay:.5,soft:.4,rev:.08}))});
+  b.play(4,M,(f,t,d)=>b.wind(f,t,d*.95,.25,{breath:.24,vib:.012,scoop:.06}));b.play(16,M,(f,t,d)=>b.wind(f,t,d*.95,.25,{breath:.24,vib:.012,scoop:.06}));b.play(16,M,(f,t)=>b.pluck(f,t,.3,{decay:1,soft:.3}));b.play(12,'E5 1,F5 1,E5 2,r 4|C5 1,B4 1,A4 2,r 4|A4 1,B4 1,C5 1,E5 1,F5 2,E5 2|B4 6,r 2',sh(.4));
+  const D={O:t=>b.drum(t,.6,{f0:115,f1:48,k:7,d:.6}),o:t=>b.drum(t,.34,{f0:130,f1:58,k:10}),t:t=>b.drum(t,.13,{f0:420,f1:310,d:.14,k:30,click:.6})};b.beatz(0,24,'O.toOt.oOo.oOooo',D);for(const i of[0,4,12,16])b.bell(b.time(i*8),.13,620,2);return b.done(.5)}};
+return SONGS[name]()}
+// 計算は裏で1曲ずつ行う（できない環境では、その場で計算する）
+const BGM={on:true,buf:{},data:{},wait:0,now:null,pos:{},G:null},BGM_SR=32000,BGM_ALL=['asa','kaze','nushi'];try{BGM.on=localStorage.getItem('courier-bgm')!='off'}catch(_){}
+function bgmLoad(){if(BGM.wait||!BGM.on)return;BGM.wait=1;const got=(k,d)=>{BGM.data[k]=d;bgmStep()},left=()=>BGM_ALL.filter(k=>!BGM.data[k]&&!BGM.buf[k]),here=()=>{const k=left()[0];if(k)setTimeout(()=>{try{got(k,bgmMake(BGM_SR,k))}catch(_){return}here()},60)};
+ try{const u=URL.createObjectURL(new Blob([`${bgmMake};for(const k of ${JSON.stringify(BGM_ALL)}){const d=bgmMake(${BGM_SR},k);postMessage([k,d],[d.buffer])}close()`],{type:'text/javascript'})),w=new Worker(u);w.onmessage=e=>{got(...e.data);if(!left().length)URL.revokeObjectURL(u)};w.onerror=e=>{e.preventDefault();w.terminate();here()}}catch(_){here()}}
+// いま流す曲：問屋や支度は「朝の問屋」、道中は「風の道」、ボス戦は「関所の主」。一時停止と結果の画面では流さない
+const bgmWant=()=>!BGM.on||document.hidden?'':mode=='title'?'asa':['play','level','offer'].includes(mode)?G.fight?'nushi':'kaze':'';
+function bgmStep(){const c=AU.c,k=bgmWant(),F=CFG.feel;if(!c||c.state!='running')return;const t=c.currentTime;
+ if(BGM.now&&BGM.now.k!=k){const{s,g,k:o,t0}=BGM.now;BGM.now=null;BGM.pos[o]=(t-t0)%s.buffer.duration;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,F.bgmOut/4);s.stop(t+F.bgmOut*1.5)}
+ if(BGM.G!=G||mode=='title'||mode=='over'){BGM.G=G;BGM.pos={}} // 新しい配達や問屋では、曲の頭から
+ if(!k||BGM.now)return;if(!BGM.buf[k]){const d=BGM.data[k];if(!d)return;const b=c.createBuffer(1,d.length,BGM_SR);b.getChannelData(0).set(d);BGM.buf[k]=b;delete BGM.data[k]}
+ const s=c.createBufferSource(),g=c.createGain(),at=BGM.pos[k]||0;s.buffer=BGM.buf[k];s.loop=true;s.connect(g);g.connect(c.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(F.bgm[k],t+(k=='nushi'&&!at?.1:F.bgmIn));s.start(t,at);BGM.now={s,g,k,t0:t-at}}
 const bgmLabel=()=>`BGM：${BGM.on?'入':'切'}`;
 function bgmButton(){const b=$('bgm');b.onclick=()=>{BGM.on=!BGM.on;try{localStorage.setItem('courier-bgm',BGM.on?'on':'off')}catch(_){}b.textContent=bgmLabel();snd('tap');audioOn();bgmLoad();bgmStep()}}
 const soundLabel=()=>`効果音：${AU.on?'入':'切'}`;
@@ -2123,7 +2144,7 @@ function offer(){
  show(`<div class="talk"><canvas id="npc" width="37" height="46"></canvas><div class="bub">${q.text.join('<br>')}</div></div><dl><dt>届けたときの報酬</dt><dd>+${q.reward}${CFG.reward.unit}</dd>${q.slow?`<dt>移動の速さ</dt><dd>-${pct(q.slow)}</dd>`:''}${q.fragile?`<dt>荷物の傷みやすさ</dt><dd>+${pct(q.fragile)}</dd>`:''}${q.light?`<dt>明かりの広さ</dt><dd>+${pct(q.light)}</dd>`:''}${q.lure?`<dt>寄ってくる敵</dt><dd>+${pct(q.lure)}</dd>`:''}${q.rain?`<dt>矢の雨</dt><dd>+${pct(q.rain)}・${CFG.volley.count}→${q.rainCount}か所</dd>`:''}${q.wet?`<dt>濡れたときの傷み</dt><dd>+${pct(q.wet)}</dd>`:''}${q.melt?`<dt>溶ける速さ</dt><dd>10秒で荷物 -${+(q.melt*10).toFixed(1)}</dd>`:''}${q.burnUp?`<dt>燃えたときの傷み</dt><dd>+${pct(q.burnUp)}</dd>`:''}${q.high?`<dt>満潮の長さ</dt><dd>+${q.high}秒</dd>`:''}${q.march?`<dt>百鬼夜行</dt><dd>${CFG.parade.every}→${q.march}秒ごと</dd>`:''}${q.mirror?`<dt>ボスの分身</dt><dd>本物が光る</dd>`:''}</dl><button class="main" id="yes">引き受ける</button><button class="sub" id="no">今回は断る</button>`);
  person($('npc').getContext('2d'),18,26,LOOK[CFG.look].npc);const t0=performance.now(),go=v=>()=>{if(mode=='offer'&&performance.now()-t0>250)answer(v)};$('yes').onclick=go(1);$('no').onclick=go(0)}
 function answer(yes){mode='play';hide();if(yes){G.extra=1;snd('take');ring(P.x,P.y,80,'#ffd95a',.5);say(CFG.request.taken);if(CFG.request.march&&!G.march)G.prT=Math.min(G.prT,CFG.request.march)}else snd('tap');hud()}
-function pauseGame(){if(mode!='play')return;mode='pause';snd('tap');show(`<h2>一時停止</h2>${run?`<p>${run.n}番・得点 ${run.score.toLocaleString('ja-JP')}<br>やめると、この勝負の得点は残りません</p>`:'<canvas id="bigmap"></canvas>'}<button class="main" id="rs">続ける</button><button class="sub" id="snd">${soundLabel()}</button><div class="two"><button class="sub" id="rt">やり直す</button><button class="sub" id="sel">問屋に戻る</button></div>`);soundButton();if(!run){const w=240,h=Math.min(260,Math.max(150,innerHeight-330)),c=$('bigmap'),m=mapBase(w,h,2);c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.drawImage(m.img,0,0);g.scale(2,2);mapDot(g,m,w,h,0,0,6)}$('rs').onclick=resume;$('rt').onclick=()=>run?runStart():start();$('sel').onclick=()=>{snd('tap');home()}}
+function pauseGame(){if(mode!='play')return;mode='pause';snd('tap');show(`<h2>一時停止</h2>${run?`<p>${run.n}番・得点 ${run.score.toLocaleString('ja-JP')}<br>やめると、この勝負の得点は残りません</p>`:'<canvas id="bigmap"></canvas>'}<button class="main" id="rs">続ける</button><div class="two"><button class="sub" id="bgm">${bgmLabel()}</button><button class="sub" id="snd">${soundLabel()}</button></div><div class="two"><button class="sub" id="rt">やり直す</button><button class="sub" id="sel">問屋に戻る</button></div>`);soundButton();bgmButton();if(!run){const w=240,h=Math.min(260,Math.max(150,innerHeight-330)),c=$('bigmap'),m=mapBase(w,h,2);c.width=w*2;c.height=h*2;const g=c.getContext('2d');g.drawImage(m.img,0,0);g.scale(2,2);mapDot(g,m,w,h,0,0,6)}$('rs').onclick=resume;$('rt').onclick=()=>run?runStart():start();$('sel').onclick=()=>{snd('tap');home()}}
 function resume(){snd('tap');mode='play';hide()}
 function finish(ok,why){
  mode='over';const c=cargoP(),r=CFG.reward,left=Math.ceil(G.t-1e-6),ex=G.extra?CFG.request.reward:0,full=r.base+left*r.perSecond+ex,pay=ok?Math.round(full*c/100):0;SAVE.money+=pay;ended={ok,why,pay,cargo:c,left,lv:P.lv};const had=cleared(stage),{got,best}=record(ended);if(!had&&ok)page=-1;save();hud();
