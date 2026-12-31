@@ -152,6 +152,7 @@ dt{color:#6f6350}dd{margin:0;text-align:right;font-weight:700;font-variant-numer
    まだ読んでいないお知らせがあれば、ページを開いたときに1回だけ出る。問屋の「お知らせ」からいつでも読める
    ============================================================ */
 const NEWS=[
+ {at:'2026/12/31 15:23', text:'勝ち抜き戦で、1番ごとにクリア時間と得点の内訳が出るようになりました。'},
  {at:'2026/12/31 14:03', text:'初めて勝ち抜き戦に挑むとき、名前を付けられるようにしました。'},
  {at:'2026/12/31 13:44', text:'「勝ち抜き戦」を追加しました。どこまで得点を伸ばせるか、全国ランキングで競えます。'},
  {at:'2026/12/31 13:44', text:'飛脚に名前を付けられるようになりました。'},
@@ -1242,11 +1243,17 @@ function runStep(dt){const r=run;G.t=CFG.timeLimit;r.el+=dt;r.wt+=dt;
   if(r.wt>RUN.rage&&!r.mad&&E.length){r.mad=1;for(const e of E)e.sp*=RUN.rageSpeed;say('残った敵が怒りだした！',1.6,'#ff8d7a')}
   if(!r.q.length&&!E.some(e=>e.hp>0))runWin(0)}
  else if(r.ph=='boss'){if(!G.fight)runWin(1)}
- else{r.t-=dt;if(r.t<=0){if(r.go){for(const g of gems)if(!g.heal)P.xp+=g.v;runPost(runAt(r.n+1));r.go=0;r.t=1.1;say(`${runAt(r.n+1).loop?runAt(r.n+1).loop+1+'周目　':''}${CFG.name}`,1.4,'#ffd95a')}else if(r.n||G.el>.8)runNext()}}}
+ else{r.t-=dt;if(r.t<=0){r.res=null;if(r.go){for(const g of gems)if(!g.heal)P.xp+=g.v;runPost(runAt(r.n+1));r.go=0;r.t=1.1;say(`${runAt(r.n+1).loop?runAt(r.n+1).loop+1+'周目　':''}${CFG.name}`,1.4,'#ffd95a')}else if(r.n||G.el>.8)runNext()}}}
 // 1番勝った：得点と回復。残った経験値は飛んでくる
-function runWin(boss){const r=run,S=RUN.score,q=runAt(r.n),v=Math.round(r.n*S.clear+Math.max(0,S.par[boss]-r.wt)*S.fast*runUp()+(boss?S.boss*(q.b+1):0)),h=Math.min(P.mhp-P.hp,P.mhp*RUN.heal[boss]);runScore(v);r.mad=0;P.hp+=h;if(h>=1)num(P.x,P.y-30,'+'+Math.round(h),'#a6e87f',20);
- for(const g of gems)if(!g.heal){g.go=1;g.fast=Math.max(380,hyp(P.x-g.x,P.y-g.y)*2)}r.ph='ready';r.go=boss;r.t=boss?2.6:1.8;say(`${r.n}番 勝ち抜き！ +${v.toLocaleString('ja-JP')}点`,1.7,'#ffd95a');if(!boss)snd('take')}
+function runWin(boss){const r=run,S=RUN.score,q=runAt(r.n),fast=Math.round(Math.max(0,S.par[boss]-r.wt)*S.fast*runUp()),win=r.n*S.clear,head=boss?S.boss*(q.b+1):0,v=fast+win+head,h=Math.min(P.mhp-P.hp,P.mhp*RUN.heal[boss]);runScore(v);r.mad=0;P.hp+=h;if(h>=1)num(P.x,P.y-30,'+'+Math.round(h),'#a6e87f',20);
+ for(const g of gems)if(!g.heal){g.go=1;g.fast=Math.max(380,hyp(P.x-g.x,P.y-g.y)*2)}r.ph='ready';r.go=boss;r.t=boss?3.2:2.5;r.res={n:r.n,t:r.wt,par:S.par[boss],fast,win,head,v};G.msgT=0;if(!boss)snd('take')}
 function runStart(){run={n:0,score:0,ph:'ready',t:.9,el:0,wt:0,q:[],all:0,k:0,go:0};P=null;runPost(runAt(1));mode='play';hide();$('hud').className='';say(CFG.name,1.4,'#ffd95a');hud()}
+// 勝ち抜いた直後の内訳：クリア時間が、そのまま早さの得点になることを見せる
+function drawClear(){const o=run.res,f=v=>'+'+v.toLocaleString('ja-JP')+'点',w=272,x=VW/2-w/2,late=o.t>=o.par,L=[[`クリア時間 ${o.t.toFixed(1)}秒`,'早さ '+f(o.fast),late?'#b9c2d0':'#ffd95a'],['勝ち抜き',f(o.win),'#fff'],...(o.head?[['関所の主',f(o.head),'#fff']]:[])],h=98+L.length*22,y=hudBottom+10+h<VH*.57-58?hudBottom+10:VH*.57+34; // 低い画面では、飛脚の下に出す
+ cx.save();cx.fillStyle='rgba(20,28,42,.88)';cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,10):cx.rect(x,y,w,h);cx.fill();cx.strokeStyle='#e5b23c';cx.lineWidth=2;cx.stroke();
+ const t=(v,X,Y,c,z,a='center',b='')=>{cx.font=`700 ${z}px ${b||'sans-serif'}`;cx.textAlign=a;cx.fillStyle=c;cx.fillText(v,X,Y)};
+ t(`${o.n}番 勝ち抜き！`,VW/2,y+27,'#ffd95a',20,'center','"Hiragino Mincho ProN","Yu Mincho",serif');L.forEach(([a,b,c],i)=>{t(a,x+16,y+52+i*22,i?'#dfe5ee':'#fff',14,'left');t(b,x+w-16,y+52+i*22,c,14,'right')});
+ const Y=y+56+(L.length-1)*22;cx.fillStyle='rgba(255,255,255,.25)';cx.fillRect(x+16,Y+3,w-32,1);t('合計',x+16,Y+21,'#fff',15,'left');t(f(o.v),x+w-16,Y+21,'#ffd95a',17,'right');t(`${o.par}秒より早く勝つほど、早さの得点が増える`,VW/2,Y+38,late?'#ffb39e':'#b9c2d0',11.5);cx.restore()}
 function drawRing(){const o=at(CFG.gateDistance,0);cx.strokeStyle='rgba(229,178,60,.8)';cx.lineWidth=4;cx.setLineDash([14,9]);cx.beginPath();cx.arc(o.x,o.y,CFG.boss.arenaRadius,0,TAU);cx.stroke();cx.setLineDash([])}
 
 /* ---------- 矢の雨 ---------- */
@@ -1691,6 +1698,7 @@ function draw(){
  // 体力が3割を切ったら画面のふちを赤くする
  if(P.hp>0&&P.hp<P.mhp*.3){const g=cx.createRadialGradient(VW/2,VH/2,VW*.42,VW/2,VH/2,VH*.66);g.addColorStop(0,'rgba(200,40,30,0)');g.addColorStop(1,`rgba(200,40,30,${calm?.4:.36+.14*Math.sin(G.el*6)})`);cx.fillStyle=g;cx.fillRect(0,0,VW,VH)}
  if(G.msgT>0){cx.textAlign='center';cx.lineJoin='round';cx.globalAlpha=Math.min(1,G.msgT*2);cx.font='700 21px "Hiragino Mincho ProN","Yu Mincho",serif';cx.lineWidth=6;cx.strokeStyle='#1b2536';const my=Math.min(hudBottom+(run?0:CFG.minimap.height)+(!run&&(CFG.sea||CFG.fire||CFG.parade)?74:54),VH*.57-44);const mw=cx.measureText(G.msg).width;if(mw>VW-24)cx.font=cx.font.replace(/[\d.]+px/,21*(VW-24)/mw+'px');cx.strokeText(G.msg,VW/2,my);cx.fillStyle=G.msgC||'#fff3d2';cx.fillText(G.msg,VW/2,my);cx.globalAlpha=1}
+ if(run&&run.res&&mode=='play')drawClear();
  if(mode!='title')if(!G.fight){if(G.rare&&mode=='play')rarePointer(G.rare);if(CFG.parade&&mode=='play')for(const e of E)if(e.loot)rarePointer(e,'#ff9a5a','狐');if(!run)drawMap()}
  if(joy.on){cx.fillStyle='rgba(255,255,255,.2)';cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=2;cx.beginPath();cx.arc(joy.ox,joy.oy,46,0,TAU);cx.fill();cx.stroke();cx.fillStyle='rgba(255,255,255,.75)';cx.beginPath();cx.arc(joy.ox+joy.x*46,joy.oy+joy.y*46,19,0,TAU);cx.fill()}
 }
