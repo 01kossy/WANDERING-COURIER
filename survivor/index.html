@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <title>飛脚サバイバー（試作）</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<!-- ホーム画面に追加したとき：アイコンと名前、アプリのような全画面表示 -->
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="飛脚サバイバー">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#10161f">
 <style>
 :root{--ink:#1b2536;--paper:#f3ead6;--red:#c8432f;--gold:#e5b23c;--green:#5f9e4a;--blue:#4b8fc4}
 *{box-sizing:border-box}
@@ -152,6 +160,7 @@ dt{color:#6f6350}dd{margin:0;text-align:right;font-weight:700;font-variant-numer
    まだ読んでいないお知らせがあれば、ページを開いたときに1回だけ出る。問屋の「お知らせ」からいつでも読める
    ============================================================ */
 const NEWS=[
+ {at:'2026/12/31 23:00', text:'ホーム画面に追加すると、アプリのように全画面で遊べるようになりました。'},
  {at:'2026/12/31 15:23', text:'勝ち抜き戦で、1番ごとにクリア時間と得点の内訳が出るようになりました。'},
  {at:'2026/12/31 14:03', text:'初めて勝ち抜き戦に挑むとき、名前を付けられるようにしました。'},
  {at:'2026/12/31 13:44', text:'「勝ち抜き戦」を追加しました。どこまで得点を伸ばせるか、全国ランキングで競えます。'},
