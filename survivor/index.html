@@ -87,7 +87,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media(max-height:600px){.news div{margin-top:5px;padding:5px 10px;font-size:13px;line-height:1.4}}@media(max-height:520px){.news div:nth-child(n+4){display:none}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two.three{grid-template-columns:repeat(3,1fr);gap:6px}.three .sub{padding:0 2px;font-size:13px}.sub[aria-disabled=true]{opacity:.55}
 #name{min-width:0}.purse #name{display:flex;align-items:center;gap:7px;min-height:36px;margin:-3px 8px -3px -8px;padding:0 8px;border-radius:7px;background:none;font-weight:700}.purse #name span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.purse #name i{flex:none;padding:2px 6px;border-radius:5px;background:#dccfb2;font-style:normal;font-size:11px}.purse:has(#name){align-items:center}.purse b{white-space:nowrap}
-#nm{display:block;width:100%;height:52px;padding:0 12px;border:2px solid #b8a57c;border-radius:9px;background:#fff;color:var(--ink);font:700 20px sans-serif;text-align:center;-webkit-user-select:text;user-select:text;touch-action:auto}#nm:focus{outline:3px solid var(--gold)}
+#nm{display:block;width:100%;height:52px;padding:0 12px;border:2px solid #b8a57c;border-radius:9px;background:#fff;color:var(--ink);font:700 20px sans-serif;text-align:center;-webkit-user-select:text;user-select:text;touch-action:auto}#nm,#cd{-webkit-touch-callout:default}#cd{display:block;width:100%;height:92px;margin-top:10px;padding:8px 10px;border:2px solid #b8a57c;border-radius:9px;background:#fff;color:var(--ink);font:400 16px/1.35 monospace;word-break:break-all;resize:none;-webkit-user-select:text;user-select:text;touch-action:auto}#cd:focus{outline:3px solid var(--gold)}#pn .bad{color:var(--red);font-weight:700}
+#nm:focus{outline:3px solid var(--gold)}
 .rh{margin:16px 0 0;font-size:16px;display:flex;justify-content:space-between;align-items:baseline}.rh small{font-size:11.5px;font-weight:400;color:#6f6350}
 .rank{list-style:none;margin:6px 0 0;padding:0;text-align:left}.rank li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:5px;padding:5px 10px;border-radius:8px;background:#fffaf0}.rank i{font:700 15px "Hiragino Mincho ProN","Yu Mincho",serif;text-align:center}.rank b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank small{display:block;font-size:11px;color:#6f6350}.rank strong{font-size:16px;color:var(--red);font-variant-numeric:tabular-nums}.rank .now{background:#f7e3b5;box-shadow:inset 0 0 0 2px var(--gold)}
 #wr{min-height:60px}.rh+.tabs{margin-top:6px}#wr .note b,#wn b{color:var(--red);font-size:15px}.tabs+.rank,#wr{margin-top:8px}
@@ -129,7 +130,7 @@ dt{color:#6f6350}dd{margin:0;text-align:right;font-weight:700;font-variant-numer
 @keyframes beat{0%,30%{transform:scale(1)}12%{transform:scale(1.07)}}
 /* スマホの横向きは対象外 */
 #rot{position:fixed;inset:0;display:none;place-items:center;background:#1b2536;color:#fff;font-size:18px;font-weight:700}
-@media(orientation:landscape) and (max-height:480px){body:not(:has(#nm)) #rot{display:grid}}
+@media(orientation:landscape) and (max-height:480px){body:not(:has(#nm,#cd)) #rot{display:grid}}
 </style>
 </head>
 <body>
@@ -160,7 +161,8 @@ dt{color:#6f6350}dd{margin:0;text-align:right;font-weight:700;font-variant-numer
    まだ読んでいないお知らせがあれば、ページを開いたときに1回だけ出る。問屋の「お知らせ」からいつでも読める
    ============================================================ */
 const NEWS=[
- {at:'2026/12/31 23:00', text:'ホーム画面に追加すると、アプリのように全画面で遊べるようになりました。'},
+ {at:'2026/12/31 18:48', text:'ホーム画面に追加すると、アプリのように全画面で遊べるようになりました。'},
+ {at:'2026/12/31 18:48', text:'「戦績・実績」に、データの引き継ぎを追加しました。ホーム画面のアプリや新しいスマホで続きから遊べます。'},
  {at:'2026/12/31 15:23', text:'勝ち抜き戦で、1番ごとにクリア時間と得点の内訳が出るようになりました。'},
  {at:'2026/12/31 14:03', text:'初めて勝ち抜き戦に挑むとき、名前を付けられるようにしました。'},
  {at:'2026/12/31 13:44', text:'「勝ち抜き戦」を追加しました。どこまで得点を伸ばせるか、全国ランキングで競えます。'},
@@ -932,7 +934,8 @@ function load(){try{const d=JSON.parse(localStorage.getItem('courier-save')||'{}
  for(const k in{...SECRET.items,...ARTS})SAVE.up[k]=n(d.up&&d.up[k],1);for(const k in ARTS)if(ARTS[k].swap&&d.swap)pickSwap(k,d.swap[k],1);SAVE.zoo=STAGES.map((_,i)=>n(d.zoo&&d.zoo[i],1e9));if(d.main=='katana'&&own('katana'))SAVE.main='katana';
  if(Array.isArray(d.rec))SAVE.rec=STAGES.map((_,i)=>{const q=d.rec[i]||{},o={};for(const k of['run','win','pay','left','cargo'])o[k]=n(q[k],1e9);return o});for(const k of SUMS)SAVE.sum[k]=n(d.sum&&d.sum[k],1e9);for(const k in FEATS)if(d.feat&&d.feat[k])SAVE.feat[k]=1;SAVE.name=cleanName(d.name);SAVE.asked=d.asked?1:0;if(Array.isArray(d.runs))SAVE.runs=d.runs.filter(q=>q&&n(q.s,1e12)>0).map(q=>({s:n(q.s,1e12),n:n(q.n,1e6),lv:n(q.lv,1e6),name:cleanName(q.name),main:q.main=='katana'?'katana':'shuriken',at:String(q.at||'').replace(/[^\d/ :]/g,'').slice(0,16)})).sort((a,b)=>b.s-a.s).slice(0,RUN.keep)}catch(_){}}
 const SUMS=['run','win','kill','earn','help','wall']; // 配達した回数・成功・倒した敵・稼いだ額・達成した依頼・倒した塗り壁
-function save(){try{localStorage.setItem('courier-save',JSON.stringify({v:1,money:SAVE.money,up:SAVE.up,kit:SAVE.kit,cord:SAVE.cord,item:SAVE.item,main:SAVE.main,rec:SAVE.rec,sum:SAVE.sum,feat:SAVE.feat,swap:SAVE.swap,zoo:SAVE.zoo,name:SAVE.name,asked:SAVE.asked,runs:SAVE.runs}));SAVE.ok=true}catch(_){SAVE.ok=false}}
+let moved=0; // 引き継いだ直後は、前のデータで上書きしない
+function save(){if(moved)return;try{localStorage.setItem('courier-save',JSON.stringify({v:1,money:SAVE.money,up:SAVE.up,kit:SAVE.kit,cord:SAVE.cord,item:SAVE.item,main:SAVE.main,rec:SAVE.rec,sum:SAVE.sum,feat:SAVE.feat,swap:SAVE.swap,zoo:SAVE.zoo,name:SAVE.name,asked:SAVE.asked,runs:SAVE.runs}));SAVE.ok=true}catch(_){SAVE.ok=false}}
 // 技：店に出ているか、スキルの入れ替え
 function onSale(k){const u=GOODS[k].unlock;return u===undefined||!!STAGES[u]}
 function pickSwap(k,out,quiet){if(!own(k)||out&&(!SWAP.includes(out)||Object.keys(ARTS).some(q=>q!=k&&SAVE.swap[q]==out)))return;if(out)SAVE.swap[k]=out;else delete SAVE.swap[k];if(!quiet)save()}
@@ -1289,7 +1292,7 @@ cv.addEventListener('pointermove',e=>{if(!joy.on||e.pointerId!=joy.id)return;con
 const joyOff=e=>{if(e.pointerId==joy.id)joy.on=joy.x=joy.y=0};
 for(const t of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(t,joyOff);
 cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
-addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()}); // 入力欄では「貼り付け」を出せるように
 const KM={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r'};
 addEventListener('keydown',e=>{if(KM[e.key]&&mode=='play'){keys[KM[e.key]]=1;e.preventDefault()}else if(e.key=='Escape'){if(mode=='play')pauseGame();else if(mode=='pause')resume()}});
 addEventListener('keyup',e=>{if(KM[e.key])keys[KM[e.key]]=0});
@@ -1904,9 +1907,32 @@ const KAN='一二三四五六七八九';
 // 飛脚問屋（ホーム画面）
 const purse=()=>`<div class="purse">所持金<b>${yen(SAVE.money)}</b></div>`;
 function home(){run=null;mode='title';$('hud').className='off';const can=[...Object.keys(SHOP),...Object.keys(SECRET.items),...Object.keys(ARTS)].some(k=>open(k)&&SAVE.money>=PRICE(k)[own(k)]);
- show(`<h1>飛脚サバイバー</h1><canvas id="shop" width="648" height="256"></canvas><div class="purse"><button id="name" aria-label="名前を変える"><span>${myName()}</span><i>変更</i></button><b>${yen(SAVE.money)}</b></div><div class="two">${Object.keys(HEROES).map(k=>`<button class="sub who" id="who-${k}" aria-pressed="${k==heroKey}"><canvas width="84" height="108"></canvas><span>${HEROES[k].name}</span></button>`).join('')}</div><button class="main" id="dep">配達に出る</button><div class="two"><button class="sub" id="gaunt">勝ち抜き戦${runOpen()?runBest()?`<small>最高 ${runBest().toLocaleString('ja-JP')}点</small>`:'':'<small>ステージ1クリアで解放</small>'}</button><button class="sub" id="kit">支度をする${can?'<small>買える品あり</small>':''}</button></div><div class="two three"><button class="sub" id="log">戦績・実績</button><button class="sub" id="news">お知らせ</button><button class="sub" id="snd">${soundLabel()}</button></div>${SAVE.ok?'':'<p class="note">このブラウザでは所持金を保存できません</p>'}`);
+ show(`<h1>飛脚サバイバー</h1><canvas id="shop" width="648" height="256"></canvas><div class="purse"><button id="name" aria-label="名前を変える"><span>${myName()}</span><i>変更</i></button><b>${yen(SAVE.money)}</b></div><div class="two">${Object.keys(HEROES).map(k=>`<button class="sub who" id="who-${k}" aria-pressed="${k==heroKey}"><canvas width="84" height="108"></canvas><span>${HEROES[k].name}</span></button>`).join('')}</div>${isApp()&&isNew()?'<button class="sub" id="carry">前のデータを引き継ぐ</button>':''}<button class="main" id="dep">配達に出る</button><div class="two"><button class="sub" id="gaunt">勝ち抜き戦${runOpen()?runBest()?`<small>最高 ${runBest().toLocaleString('ja-JP')}点</small>`:'':'<small>ステージ1クリアで解放</small>'}</button><button class="sub" id="kit">支度をする${can?'<small>買える品あり</small>':''}</button></div><div class="two three"><button class="sub" id="log">戦績・実績</button><button class="sub" id="news">お知らせ</button><button class="sub" id="snd">${soundLabel()}</button></div>${SAVE.ok?'':'<p class="note">このブラウザでは所持金を保存できません</p>'}`);
  soundButton();drawShop();for(const k in HEROES){const b=$('who-'+k),g=b.firstChild.getContext('2d');g.imageSmoothingEnabled=false;g.translate(39,105);g.scale(3,3);drawHero(g,k,0,0,0,0);b.onclick=()=>{heroKey=k;try{localStorage.setItem('courier-character',k)}catch(_){}snd('tap');drawShop();for(const q in HEROES)$('who-'+q).setAttribute('aria-pressed',q==k)}}
- $('dep').onclick=()=>{snd('tap');title()};$('kit').onclick=()=>{snd('tap');shop()};$('log').onclick=()=>{snd('tap');records()};$('news').onclick=()=>{snd('tap');news()};$('name').onclick=()=>{snd('tap');naming(home)};$('gaunt').onclick=()=>{snd('tap');if(runOpen())gauntlet()};if(!runOpen())$('gaunt').setAttribute('aria-disabled','true')}
+ $('dep').onclick=()=>{snd('tap');title()};if($('carry'))$('carry').onclick=()=>{snd('tap');carryEnter(home)};$('kit').onclick=()=>{snd('tap');shop()};$('log').onclick=()=>{snd('tap');records()};$('news').onclick=()=>{snd('tap');news()};$('name').onclick=()=>{snd('tap');naming(home)};$('gaunt').onclick=()=>{snd('tap');if(runOpen())gauntlet()};if(!runOpen())$('gaunt').setAttribute('aria-disabled','true')}
+/* ---------- データの引き継ぎ ---------- */
+// ホーム画面のアプリと Safari は別々に保存されるので、保存した中身を1本の文字（コード）にして移す
+const CARRY='HK1',CARRY_KEYS={s:'courier-save',n:'courier-net',c:'courier-character',v:'survivor-sound'};
+const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,isNew=()=>!SAVE.money&&!SAVE.runs.length&&!SAVE.rec.some(q=>q&&q.run);
+const carrySum=t=>{let h=7;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return h.toString(36)}; // 途中で切れたコードを見分ける
+function carryMake(){save();saveMe();const o={};for(const k in CARRY_KEYS)o[k]=localStorage.getItem(CARRY_KEYS[k])||'';const b=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return`${CARRY}.${b}.${carrySum(b)}`}
+// コードを読む（正しくなければ null）
+function carryRead(t){try{const m=t.replace(/[\s\p{C}]+/gu,'').match(new RegExp(CARRY+'\\.([\\w-]+)\\.([0-9a-z]+)'));if(!m||carrySum(m[1])!=m[2])return null;
+ const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))),d=JSON.parse(o.s),n=v=>Number.isFinite(v)?Math.max(0,Math.floor(v)):0;if(!d||d.v!=1)return null;
+ return{o,name:cleanName(d.name),money:n(d.money),clear:Array.isArray(d.rec)?d.rec.slice(0,STAGES.length).filter(q=>q&&q.win>0).length:0,best:Array.isArray(d.runs)?Math.max(0,...d.runs.map(q=>n(q&&q.s))):0}}catch(_){return null}}
+const carryList=(name,money,clear,best)=>`<dl><dt>名前</dt><dd>${myName(name)}</dd><dt>所持金</dt><dd>${yen(money)}</dd><dt>クリア</dt><dd>${clear} / ${STAGES.length} ステージ</dd><dt>勝ち抜き戦</dt><dd>${best?best.toLocaleString('ja-JP')+'点':'—'}</dd></dl>`;
+function carry(back){show(`<h2>データの引き継ぎ</h2><p>ホーム画面のアプリや<br>新しいスマホで、続きから遊べます。</p><button class="main" id="mk">コードを作る<small style="display:block;font-size:12px;font-weight:400">今のデータを、ほかへ移す</small></button><button class="sub" id="en">コードを入力する<small>ほかのデータを、ここへ移す</small></button><button class="sub" id="back">戻る</button>`);
+ $('mk').onclick=()=>{snd('tap');carryShow(back)};$('en').onclick=()=>{snd('tap');carryEnter(()=>carry(back))};$('back').onclick=()=>{snd('tap');back()}}
+function carryShow(back){let t='';try{t=carryMake()}catch(_){}if(!t){show('<h2>コードを作れませんでした</h2><p>このブラウザでは、データを保存できないようです。</p><button class="sub" id="back">戻る</button>');$('back').onclick=()=>carry(back);return}
+ show(`<h2>引き継ぎコード</h2><p>コピーして、移したいほうの「データの引き継ぎ」→「コードを入力する」に貼り付けます。</p><textarea id="cd" readonly aria-label="引き継ぎコード">${esc(t)}</textarea><button class="main" id="cp">コードをコピー</button><p class="note bad">同じデータで遊べてしまうので、<br>人には見せないでください</p><button class="sub" id="back">戻る</button>`);
+ $('back').onclick=()=>{snd('tap');carry(back)};$('cp').onclick=async()=>{const b=$('cp'),c=$('cd');let ok=0;try{await navigator.clipboard.writeText(t);ok=1}catch(_){try{c.focus();c.setSelectionRange(0,t.length);ok=document.execCommand('copy')}catch(_){}}b.textContent=ok?'コピーしました':'上の文字を長押ししてコピー';if(ok)snd('pick')}}
+function carryEnter(back){show(`<h2>コードを入力</h2><p>コピーした引き継ぎコードを貼り付けてください。</p><textarea id="cd" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${CARRY}.…" aria-label="引き継ぎコード"></textarea><p class="note bad" id="er" hidden></p><button class="sub" id="ps">コピーしたコードを貼り付ける</button><button class="main" id="nx">次へ</button><button class="sub" id="back">戻る</button>`);
+ const er=v=>{$('er').textContent=v;$('er').hidden=!v},next=()=>{const q=carryRead($('cd').value);$('cd').blur();if(q)carryAsk(q,back);else er($('cd').value.trim()?'コードが違うか、途中で切れています。もう一度コピーしてください':'コードがまだ入っていません')};
+ $('cd').onblur=()=>scrollTo(0,0);$('back').onclick=()=>{snd('tap');back()};$('nx').onclick=()=>{snd('tap');next()};
+ $('ps').onclick=async()=>{const c=$('cd');try{const t=await navigator.clipboard.readText();if($('cd')!=c)return;c.value=t;er('');if(carryRead(t))next();else er('コピーした文字は、引き継ぎコードではないようです')}catch(_){if($('cd')==c){c.focus();er('上の枠を長押しして「ペースト」を選んでください')}}}}
+function carryAsk(q,back){const now=!isNew();show(`<h2>このデータを使う？</h2>${carryList(q.name,q.money,q.clear,q.best)}${now?`<p class="note bad">ここにある今のデータ（${yen(SAVE.money)}・${STAGES.filter((_,i)=>cleared(i)).length}ステージクリア）は消えて、元に戻せません</p>`:''}<button class="main" id="ok">${now?'今のデータを消して引き継ぐ':'このデータで遊ぶ'}</button><button class="sub" id="back">やめる</button>`);
+ $('back').onclick=()=>{snd('tap');back()};$('ok').onclick=()=>{const old={};try{for(const k in CARRY_KEYS)old[k]=localStorage.getItem(CARRY_KEYS[k]);for(const k in CARRY_KEYS){const v=q.o[k];if(typeof v=='string'&&v)localStorage.setItem(CARRY_KEYS[k],v);else localStorage.removeItem(CARRY_KEYS[k])}moved=1}catch(_){try{for(const k in old)if(old[k]!=null)localStorage.setItem(CARRY_KEYS[k],old[k])}catch(_){}show('<h2>引き継げませんでした</h2><p>このブラウザでは、データを保存できないようです。</p><button class="sub" id="back">戻る</button>');$('back').onclick=()=>back();return}
+  snd('take');show('<h2>引き継ぎました！</h2><p>続きから遊べます。</p><button class="main" id="go">問屋へ</button>');$('go').onclick=()=>location.reload()}}
 // お知らせ。最後に読んだ日時より新しいものに「NEW」を付ける
 const newsRead=()=>{try{return localStorage.getItem('courier-news')||''}catch(_){return'9'}};
 function news(){const last=newsRead();show(`<h2>お知らせ</h2><div class="news">${NEWS.slice(0,NEWS_SHOWN).map(o=>`<div><small>${o.at}${o.at>last?'<b>NEW</b>':''}</small>${o.text}</div>`).join('')}</div><button class="main" id="back">閉じる</button>`);try{localStorage.setItem('courier-news',NEWS[0].at)}catch(_){}$('back').onclick=()=>{snd('tap');home()}}
@@ -1928,7 +1954,7 @@ function runOver(){mode='over';ended={ok:0};const r=run,old=runBest(),pay=Math.r
 // 1人（1台）につき、一番高い記録を1つだけ載せる。ME: この端末の合言葉と、最後に載せた記録（off: 載せない）
 const netOn=()=>!!(NET.project&&NET.key),ME={id:'',r:'',s:0,name:'',off:0};
 try{const d=JSON.parse(localStorage.getItem('courier-net')||'{}')||{};for(const k in ME)if(typeof d[k]==typeof ME[k])ME[k]=d[k]}catch(_){}
-const saveMe=()=>{try{localStorage.setItem('courier-net',JSON.stringify(ME))}catch(_){}};
+const saveMe=()=>{if(!moved)try{localStorage.setItem('courier-net',JSON.stringify(ME))}catch(_){}};
 let pass='',passAt=0,board=null,boardAt=0,line=Promise.resolve();
 async function call(url,body,own){const c=new AbortController,t=setTimeout(()=>c.abort(),NET.wait*1000);
  try{const q=await fetch(`${url}?key=${encodeURIComponent(NET.key)}`,{method:'POST',headers:{...(body instanceof URLSearchParams?{}:{'Content-Type':'application/json'}),...(own?{Authorization:'Bearer '+pass}:{})},body:body instanceof URLSearchParams?body:JSON.stringify(body),signal:c.signal});if(!q.ok)throw Object.assign(Error('net '+q.status),{code:q.status});return await q.json()}finally{clearTimeout(t)}}
@@ -1996,7 +2022,7 @@ function records(){
  const rec=()=>STAGES.map((t,i)=>{const q=SAVE.rec[i]||{};return`<div class="rec"><h3>${t.name}<small>${q.win?`${q.win}回クリア`:'未クリア'}</small></h3><div>${cell('最高報酬',q.win?yen(q.pay):'—')}${cell('最多の残り時間',q.win?mmss(q.left):'—')}${cell('荷物',q.win?q.cargo+'%':'—')}</div></div>`}).join('')+`<div class="rec"><h3>これまでの合計</h3><div>${cell('配達',v('run')+'回')}${cell('成功',v('win')+'回')}${cell('倒した敵',v('kill')+'体')}${cell('稼いだ報酬',v('earn')+'文')}${cell('達成した依頼',v('help')+'回')}${cell('実績',`${n}/${Object.keys(FEATS).length}`)}</div></div>`;
  const feat=()=>STAGES.map((t,i)=>[KAN[i],'#4a4580',`${t.name} 初回クリア`,'このステージをクリアする',t.reward.first||0,cleared(i),1,0]).concat(Object.entries(FEATS).map(([k,o])=>[o.i,'#a8762f',o.name,o.note,o.reward,SAVE.feat[k],o.goal,featNow(k)])).map(([i,c,name,note,m,done,g,now])=>`<div class="item${done?' done':''}"><em style="--k:${done?c:'#9a917c'}">${i}</em><b>${name}</b><span>${note}${g>1&&!done?`（${now.toLocaleString('ja-JP')}/${g.toLocaleString('ja-JP')}）`:''}</span><strong style="${done?'':'background:#e4dac2;color:#6f6350'}">${done?'達成':yen(m)}</strong></div>`).join('');
  const zoo=()=>`<div class="zoo">${STAGES.map((t,i)=>SPR['tanuki'+i]?`<div class="${SAVE.zoo[i]?'':'no'}"><canvas id="zoo${i}"></canvas><b>${SAVE.zoo[i]?COMMON.enemies['tanuki'+i].name:'？？？'}</b>${t.name}${SAVE.zoo[i]?`<br>${SAVE.zoo[i]}体`:''}</div>`:'').join('')}</div><p class="note">${cleared(0)?`小判狸は、道の外に時々現れます。${COMMON.rare.life}秒で消えるので、鈴の音がしたら地図の「？」へ。<br>倒して配達に成功すると、小判がもらえます。`:`「${STAGES[0].name}」をクリアすると、小判狸が現れるようになります。`}</p>`;
- show(`<div class="tabs t3">${[['rec','戦績'],['feat','実績'],['zoo','図鑑']].map(([k,t])=>`<button id="tab-${k}" aria-pressed="${k==logTab}">${t}</button>`).join('')}</div>${{rec,feat,zoo}[logTab]()}<button class="sub" id="back">問屋に戻る</button>`);
+ show(`<div class="tabs t3">${[['rec','戦績'],['feat','実績'],['zoo','図鑑']].map(([k,t])=>`<button id="tab-${k}" aria-pressed="${k==logTab}">${t}</button>`).join('')}</div>${{rec,feat,zoo}[logTab]()}<button class="sub" id="carry">データの引き継ぎ</button><button class="sub" id="back">問屋に戻る</button>`);$('carry').onclick=()=>{snd('tap');carry(records)};
  if(logTab=='zoo')STAGES.forEach((_,i)=>{const c=$('zoo'+i),q=SPR['tanuki'+i];if(c){c.width=q[0].width;c.height=q[0].height;c.getContext('2d').drawImage(q[0],0,0)}});
  for(const k of['rec','feat','zoo'])$('tab-'+k).onclick=()=>{logTab=k;snd('tap');records();$('tab-'+k).focus({preventScroll:true})};
  $('back').onclick=()=>{snd('tap');home()}}
