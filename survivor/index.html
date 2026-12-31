@@ -966,14 +966,14 @@ const SONGS={
   const D={O:t=>b.drum(t,.6,{f0:115,f1:48,k:7,d:.6}),o:t=>b.drum(t,.34,{f0:130,f1:58,k:10}),t:t=>b.drum(t,.13,{f0:420,f1:310,d:.14,k:30,click:.6})};b.beatz(0,24,'O.toOt.oOo.oOooo',D);for(const i of[0,4,12,16])b.bell(b.time(i*8),.13,620,2);return b.done(.5)}};
 return SONGS[name]()}
 // 計算は裏で1曲ずつ行う（できない環境では、その場で計算する）
-const BGM={on:true,buf:{},data:{},wait:0,now:null,pos:{},G:null},BGM_SR=32000,BGM_ALL=['asa','kaze','nushi'];try{BGM.on=localStorage.getItem('courier-bgm')!='off'}catch(_){}
+const BGM={on:true,buf:{},data:{},wait:0,now:null,pos:{},id:null},BGM_SR=32000,BGM_ALL=['asa','kaze','nushi'];try{BGM.on=localStorage.getItem('courier-bgm')!='off'}catch(_){}
 function bgmLoad(){if(BGM.wait||!BGM.on)return;BGM.wait=1;const got=(k,d)=>{BGM.data[k]=d;bgmStep()},left=()=>BGM_ALL.filter(k=>!BGM.data[k]&&!BGM.buf[k]),here=()=>{const k=left()[0];if(k)setTimeout(()=>{try{got(k,bgmMake(BGM_SR,k))}catch(_){return}here()},60)};
  try{const u=URL.createObjectURL(new Blob([`${bgmMake};for(const k of ${JSON.stringify(BGM_ALL)}){const d=bgmMake(${BGM_SR},k);postMessage([k,d],[d.buffer])}close()`],{type:'text/javascript'})),w=new Worker(u);w.onmessage=e=>{got(...e.data);if(!left().length)URL.revokeObjectURL(u)};w.onerror=e=>{e.preventDefault();w.terminate();here()}}catch(_){here()}}
-// いま流す曲：問屋や支度は「朝の問屋」、道中は「風の道」、ボス戦は「関所の主」。一時停止と結果の画面では流さない
-const bgmWant=()=>!BGM.on||document.hidden?'':mode=='title'?'asa':['play','level','offer'].includes(mode)?G.fight?'nushi':'kaze':'';
-function bgmStep(){const c=AU.c,k=bgmWant(),F=CFG.feel;if(!c||c.state!='running')return;const t=c.currentTime;
- if(BGM.now&&BGM.now.k!=k){const{s,g,k:o,t0}=BGM.now;BGM.now=null;BGM.pos[o]=(t-t0)%s.buffer.duration;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,F.bgmOut/4);s.stop(t+F.bgmOut*1.5)}
- if(BGM.G!=G||mode=='title'||mode=='over'){BGM.G=G;BGM.pos={}} // 新しい配達や問屋では、曲の頭から
+// いま流す曲：問屋や支度は「朝の問屋」、道中は「風の道」、ボス戦は「関所の主」。一時停止中も続け、結果の画面では流さない
+const bgmWant=()=>!BGM.on||document.hidden?'':mode=='title'?'asa':['play','level','offer','pause'].includes(mode)?G.fight?'nushi':'kaze':'';
+function bgmStep(){const c=AU.c,k=bgmWant(),F=CFG.feel;if(!c||c.state!='running')return;const t=c.currentTime,id=run||G,fresh=BGM.id!=id; // id：今の配達、または勝ち抜き戦の1勝負
+ if(BGM.now&&(BGM.now.k!=k||fresh&&k!='asa')){const{s,g,k:o,t0}=BGM.now;BGM.now=null;BGM.pos[o]=(t-t0)%s.buffer.duration;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,F.bgmOut/4);s.stop(t+F.bgmOut*1.5)}
+ if(fresh||mode=='title'||mode=='over'){BGM.id=id;BGM.pos={}} // 新しい配達や問屋では、曲の頭から
  if(!k||BGM.now)return;if(!BGM.buf[k]){const d=BGM.data[k];if(!d)return;const b=c.createBuffer(1,d.length,BGM_SR);b.getChannelData(0).set(d);BGM.buf[k]=b;delete BGM.data[k]}
  const s=c.createBufferSource(),g=c.createGain(),at=BGM.pos[k]||0;s.buffer=BGM.buf[k];s.loop=true;s.connect(g);g.connect(c.destination);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(F.bgm[k],t+(k=='nushi'&&!at?.1:F.bgmIn));s.start(t,at);BGM.now={s,g,k,t0:t-at}}
 const bgmLabel=()=>`BGM：${BGM.on?'入':'切'}`;
