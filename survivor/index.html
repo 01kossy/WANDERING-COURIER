@@ -47,6 +47,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #time.low{background:var(--red)}
 .right{display:flex;justify-content:flex-end}
 #pause{pointer-events:auto;width:44px;height:44px;border-radius:8px;background:rgba(20,28,42,.82);color:#fff;font-size:15px}
+.right{gap:6px}#spd{pointer-events:auto;width:44px;height:44px;padding:0;border-radius:8px;background:rgba(20,28,42,.82);color:#fff;font-size:16px;font-weight:700;touch-action:none}#spd[aria-pressed=true]{background:var(--gold);color:var(--ink)}
 #goal{margin-top:7px;background:rgba(20,28,42,.82);border-radius:8px;padding:5px 10px 5px 6px;display:flex;align-items:center;gap:8px;font-size:13px}
 #arrow{width:26px;height:26px;flex:none}
 #goal b{color:var(--gold)}
@@ -68,6 +69,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #ov.on{display:flex}
 #pn .keep{margin:12px 0 0;padding:10px 8px;border-radius:9px;background:#fffaf0;border:2px solid var(--gold);font-size:14px;line-height:1.6}.keep strong{font-size:19px;color:var(--red);font-variant-numeric:tabular-nums}.main small{display:block;font-size:12px;font-weight:400}
 .adm{width:1.7em;height:1.2em;margin-right:.45em;vertical-align:-.22em}
+.vs{width:100%;margin-top:8px;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.vs th{font-size:11.5px;color:#5d6470}.vs td,.vs th{padding:5px 4px;text-align:right;border-bottom:1px solid #dccfb2}.vs td:first-child,.vs th:first-child{text-align:left}.vs b{color:var(--red)}
+#pn .nmx{margin:8px 0 0;color:var(--red);font-weight:700;font-size:13.5px}
 .two.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.three .sub{padding:0 3px;font-size:13.5px}#pn #shr0{background:var(--gold)}
 #shr{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;background:rgba(12,18,28,.9);overflow:auto}#shr>div{margin:auto;width:100%;max-width:340px}#shr img{display:block;width:100%;max-width:min(100%,calc(100vh - 245px));margin:0 auto;border-radius:12px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}#shr .main,#shr .sub{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px;color:var(--ink)}#shr .main{color:#fff}#shr p{margin:8px 0 0;color:#dfe5ee;font-size:12px;text-align:center}
 #ad{display:none;position:absolute;z-index:3;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 50px);padding:env(safe-area-inset-top,0px) 12px 0;background:#fff;color:#1b2536;font-size:13px;line-height:1.35}
@@ -165,7 +168,7 @@ dt{color:#6f6350}dd{margin:0;text-align:right;font-weight:700;font-variant-numer
     <div class="bar" style="--c:#a8762f"><i id="cgB"></i><span><u id="cgN" style="text-decoration:none">荷物</u><u id="cgT" style="text-decoration:none"></u></span></div>
    </div>
    <div id="time"><small id="tmL">残り時間</small><span id="tmT"></span></div>
-   <div class="right"><button id="pause" aria-label="一時停止">Ⅱ</button></div>
+   <div class="right"><button id="spd" hidden></button><button id="pause" aria-label="一時停止">Ⅱ</button></div>
   </div>
   <div id="goal"><svg id="arrow" viewBox="-13 -13 26 26"><path d="M0-11 8 8 0 4-8 8Z" fill="#e5b23c"/></svg><span id="goT"></span><span id="judge"></span></div>
   <div id="task" hidden></div>
@@ -859,7 +862,8 @@ const RUN={
  // 得点：敵 = 経験値*kill、勝ち抜き = 番数*clear、早さ = (par秒 - かかった秒数)*fast、主 = 関所の数*boss。敵と早さは1番ごとに +10%
  score:{kill:10, clear:100, par:[25,45], fast:10, boss:500},
  pay:0.05,                    // 得点の何割を、文でもらえるか
- keep:10                      // ランキングに残す数
+ keep:10,                     // ランキングに残す数
+ fast:2                       // 倍速ボタンの速さ（関所の主の番は、そこで押すまで等速）
 };
 /* ---------- 全国ランキング（Firebase）。project と key が空なら、このスマホの記録だけになる ---------- */
 const NET={
@@ -869,7 +873,10 @@ const NET={
  keep:60, wait:8,             // 読み直すまでの秒数 / 返事を待つ秒数
  login:'https://identitytoolkit.googleapis.com/v1/accounts:signUp', renew:'https://securetoken.googleapis.com/v1/token', store:'https://firestore.googleapis.com/v1'
 };
-const NAME={max:8, none:'名無しの飛脚'}; // 飛脚の名前の長さと、付けていないときの名前
+const NAME={max:8, none:'名無しの飛脚', // 飛脚の名前の長さと、付けていないときの名前
+ // 使えない言葉（ひらがなにそろえて比べる）。ほかの人の名前に入っていたら「名無しの飛脚」と出す / ok: 言葉の一部に入っていても、よいもの
+ ng:['ちんこ','ちんぽ','まんこ','せっくす','sex','おっぱい','きんたま','おなにー','れいぷ','penis','pussy','死ね','殺す','ころすぞ','自殺','きちがい','基地外','fuck','ふぁっく','bitch','nigg','hitler','ひとらー','運営','管理人','公式','admin'],
+ only:['しね','ころす'], ok:['ぱちんこ']};           // only: 名前がその言葉だけのとき使えない
 
 /* ============================================================ ここから下はゲーム本体 */
 let CFG,stage=0;
@@ -1021,7 +1028,7 @@ for(const k of OUGI){const o=ARTS[k];UP[k]={n:o.name,i:o.i,k:o.k,d:()=>o.note}}
 const SAVE={money:0,up:{},kit:'',cord:0,item:'',main:'shuriken',rec:[],sum:{},feat:{},swap:{},zoo:[],name:'',asked:0,runs:[],ad:{d:'',n:0},ok:true}; // ad: 広告で文をもらった日と回数 / main: 主の武器（'shuriken' か 'katana'） / rec: ステージごとの記録 / sum: 合計の記録 / feat: 達成した実績 / swap: 入れ替えたスキル（新しい技:外したスキル） / zoo: 倒した小判狸の数（ステージごと） / kit: いっしょに持つ武器（''なら主の武器だけ） / cord: 荷固めの紐 / item: 'herb' か 'scroll'
 const PRICE=k=>(SHOP[k]||SECRET.items[k]||ARTS[k]).price,own=k=>SAVE.up[k]||0,cleared=i=>!!(SAVE.rec[i]&&SAVE.rec[i].win),gear=k=>SHOP[k].effect*own(k),yen=v=>v.toLocaleString('ja-JP')+'文',kits=()=>SHOP.bag.unlock.slice(0,own('bag'));
 // 名前：見えない文字を除き、前後の空白を取って、長さをそろえる
-const cleanName=v=>typeof v=='string'?[...v.normalize('NFC').replace(/[\p{C}\s]+/gu,' ').trim()].slice(0,NAME.max).join('').trim():'',esc=v=>v.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),myName=(v=SAVE.name)=>esc(v||NAME.none);
+const cleanName=v=>typeof v=='string'?[...v.normalize('NFC').replace(/[\p{C}\s]+/gu,' ').trim()].slice(0,NAME.max).join('').trim():'',badName=v=>{let q=v.normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));if(/http|www|@|\.(com|net|jp|io|me)/.test(q))return true;q=q.replace(/[^\p{L}\p{N}ー]/gu,'');if(NAME.only.includes(q))return true;for(const k of NAME.ok)q=q.split(k).join('');return NAME.ng.some(k=>q.includes(k))},esc=v=>v.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),myName=(v=SAVE.name)=>esc(v||NAME.none);
 function load(){try{const d=JSON.parse(localStorage.getItem('courier-save')||'{}'),n=(v,m)=>Number.isFinite(v)?clamp(Math.floor(v),0,m):0;SAVE.money=n(d.money,1e9);for(const k in SHOP)SAVE.up[k]=n(d.up&&d.up[k],SHOP[k].price.length);if(kits().includes(d.kit))SAVE.kit=d.kit;SAVE.cord=n(d.cord,1);if(d.item!='cord'&&Object.hasOwn(GOODS,d.item)&&onSale(d.item))SAVE.item=d.item;
  for(const k in{...SECRET.items,...ARTS})SAVE.up[k]=n(d.up&&d.up[k],1);for(const k in ARTS)if(ARTS[k].swap&&d.swap)pickSwap(k,d.swap[k],1);SAVE.zoo=STAGES.map((_,i)=>n(d.zoo&&d.zoo[i],1e9));if(d.main=='katana'&&own('katana'))SAVE.main='katana';
  if(Array.isArray(d.rec))SAVE.rec=STAGES.map((_,i)=>{const q=d.rec[i]||{},o={};for(const k of['run','win','pay','left','cargo'])o[k]=n(q[k],1e9);return o});for(const k of SUMS)SAVE.sum[k]=n(d.sum&&d.sum[k],1e9);for(const k in FEATS)if(d.feat&&d.feat[k])SAVE.feat[k]=1;SAVE.name=cleanName(d.name);SAVE.asked=d.asked?1:0;if(d.ad)SAVE.ad={d:String(d.ad.d||'').slice(0,10),n:n(d.ad.n,99)};if(Array.isArray(d.runs))SAVE.runs=d.runs.filter(q=>q&&n(q.s,1e12)>0).map(q=>({s:n(q.s,1e12),n:n(q.n,1e6),lv:n(q.lv,1e6),name:cleanName(q.name),main:q.main=='katana'?'katana':'shuriken',at:String(q.at||'').replace(/[^\d/ :]/g,'').slice(0,16)})).sort((a,b)=>b.s-a.s).slice(0,RUN.keep)}catch(_){}}
@@ -1351,7 +1358,12 @@ function runStep(dt){const r=run;G.t=CFG.timeLimit;r.el+=dt;r.wt+=dt;
 // 1番勝った：得点と回復。残った経験値は飛んでくる
 function runWin(boss){const r=run,S=RUN.score,q=runAt(r.n),fast=Math.round(Math.max(0,S.par[boss]-r.wt)*S.fast*runUp()),win=r.n*S.clear,head=boss?S.boss*(q.b+1):0,v=fast+win+head,h=Math.min(P.mhp-P.hp,P.mhp*RUN.heal[boss]);runScore(v);r.mad=0;P.hp+=h;if(h>=1)num(P.x,P.y-30,'+'+Math.round(h),'#a6e87f',20);
  for(const g of gems)if(!g.heal){g.go=1;g.fast=Math.max(380,hyp(P.x-g.x,P.y-g.y)*2)}r.ph='ready';r.go=boss;r.t=boss?3.2:2.5;r.res={n:r.n,t:r.wt,par:S.par[boss],fast,win,head,v};G.msgT=0;if(!boss)snd('take')}
-function runStart(){run={n:0,score:0,ph:'ready',t:.9,el:0,wt:0,q:[],all:0,k:0,go:0};P=null;runPost(runAt(1));mode='play';hide();$('hud').className='';say(CFG.name,1.4,'#ffd95a');hud()}
+function runStart(){run={n:0,score:0,ph:'ready',t:.9,el:0,wt:0,q:[],all:0,k:0,go:0};P=null;runPost(runAt(1));count('p');mode='play';hide();$('hud').className='';say(CFG.name,1.4,'#ffd95a');hud()}
+// 倍速：ふつうの番は、選んだ速さを覚えておく。関所の主の番は等速で始まり、そこで倍速にすると、その勝負の間の主の番は倍速になる
+let FAST=0;try{FAST=localStorage.getItem('courier-fast')=='1'?1:0}catch(_){}
+const speed=()=>run&&(run.ph=='boss'?run.fb:FAST)?RUN.fast:1;
+function spdShow(){const b=$('spd'),v=speed(),t='×'+v;b.hidden=!run;if(b.textContent!=t){b.textContent=t;b.setAttribute('aria-pressed',v>1);b.setAttribute('aria-label',v>1?'倍速。押すと等速':'等速。押すと倍速')}}
+function spdTap(){if(!run||mode!='play')return;if(run.ph=='boss')run.fb=run.fb?0:1;else{FAST=FAST?0:1;try{localStorage.setItem('courier-fast',String(FAST))}catch(_){}}snd('pick');spdShow()}
 // 勝ち抜いた直後の内訳：クリア時間が、そのまま早さの得点になることを見せる
 function drawClear(){const o=run.res,f=v=>'+'+v.toLocaleString('ja-JP')+'点',w=272,x=VW/2-w/2,late=o.t>=o.par,L=[[`クリア時間 ${o.t.toFixed(1)}秒`,'早さ '+f(o.fast),late?'#b9c2d0':'#ffd95a'],['勝ち抜き',f(o.win),'#fff'],...(o.head?[['関所の主',f(o.head),'#fff']]:[])],h=98+L.length*22,y=hudBottom+10+h<VH*.57-58?hudBottom+10:VH*.57+34; // 低い画面では、飛脚の下に出す
  cx.save();cx.fillStyle='rgba(20,28,42,.88)';cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,10):cx.rect(x,y,w,h);cx.fill();cx.strokeStyle='#e5b23c';cx.lineWidth=2;cx.stroke();
@@ -1974,6 +1986,7 @@ function telegraph(){const c=CFG.boss;cx.fillStyle='rgba(215,45,30,.32)';cx.stro
 const mmss=t=>{t=Math.ceil(t-1e-6);return`${t/60|0}:${String(t%60).padStart(2,'0')}`},txt=(id,v)=>{const e=$(id);if(e.textContent!=v)e.textContent=v},fill=(id,v)=>$(id).style.transform=`scaleX(${clamp(v,0,1)})`;
 const cargoP=()=>P.cargo<=0?0:Math.max(1,Math.round(P.cargo/CFG.cargo.max*100));
 function hud(){
+ spdShow();
  if(run)return runHud();$('tmL').textContent='残り時間';
  const R=CFG.boss.recommendedLevel;
  fill('hpB',P.hp/P.mhp);txt('hpT',`${Math.ceil(P.hp)}/${P.mhp}`);fill('cgB',P.cargo/CFG.cargo.max);$('cgB').style.background=P.burn>0?'#e2552a':'';txt('cgT',cargoP()+'%');txt('cgN',(P.burn>0?'炎上中':G.extra?'荷物×2':'荷物')+(SAVE.cord?'＋紐':''));
@@ -2079,12 +2092,12 @@ function carryAsk(q,back){const now=!isNew();show(`<h2>このデータを使う�
 const newsRead=()=>{try{return localStorage.getItem('courier-news')||''}catch(_){return'9'}};
 function news(){const last=newsRead();show(`<h2>お知らせ</h2><div class="news">${NEWS.slice(0,NEWS_SHOWN).map(o=>`<div><small>${o.at}${o.at>last?'<b>NEW</b>':''}</small>${o.text}</div>`).join('')}</div><button class="main" id="back">閉じる</button>`);try{localStorage.setItem('courier-news',NEWS[0].at)}catch(_){}$('back').onclick=()=>{snd('tap');home()}}
 // 名前を付ける（back: 終わったあとに戻る画面 / first: 初めての勝ち抜き戦の前に、1回だけたずねる）
-function naming(back,first){show(`<h2>${first?'名を名乗ってから挑もう':'飛脚の名前'}</h2><p>${first?`ランキングに載る名前です（${NAME.max}文字まで）。<br>${netOn()?'人に見えるので、本名は避けてください。<br>':''}あとから問屋で変えられます。`:`${NAME.max}文字まで。${netOn()?'全国ランキングでほかの人にも見えるので、本名は避けてください。':'ランキングに載ります。'}`}</p><input id="nm" type="text" maxlength="${NAME.max*2}" value="${esc(SAVE.name)}" placeholder="${NAME.none}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="飛脚の名前"><button class="main" id="nok">${first?'この名前で挑む':'決める'}</button><button class="sub" id="back">${first?'名無しのまま挑む':'やめる'}</button>`);if(first){SAVE.asked=1;save()}
- const set=()=>{SAVE.name=cleanName($('nm').value);save();$('nm').blur();snd('pick');back()};$('nok').onclick=set;$('nm').onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing&&e.keyCode!=229){e.preventDefault();set()}};$('back').onclick=()=>{snd('tap');$('nm').blur();back()};$('nm').onblur=()=>scrollTo(0,0);if(!first)$('nm').focus()} // スマホのキーボードでずれた画面を戻す
+function naming(back,first){show(`<h2>${first?'名を名乗ってから挑もう':'飛脚の名前'}</h2><p>${first?`ランキングに載る名前です（${NAME.max}文字まで）。<br>${netOn()?'人に見えるので、本名は避けてください。<br>':''}あとから問屋で変えられます。`:`${NAME.max}文字まで。${netOn()?'全国ランキングでほかの人にも見えるので、本名は避けてください。':'ランキングに載ります。'}`}</p><input id="nm" type="text" maxlength="${NAME.max*2}" value="${esc(SAVE.name)}" placeholder="${NAME.none}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="飛脚の名前"><p class="nmx" id="nmx" role="alert" hidden>その名前は使えません。別の名前にしてください</p><button class="main" id="nok">${first?'この名前で挑む':'決める'}</button><button class="sub" id="back">${first?'名無しのまま挑む':'やめる'}</button>`);if(first){SAVE.asked=1;save()}
+ const set=()=>{const v=cleanName($('nm').value);if(badName(v)){snd('tap');$('nmx').hidden=false;return}SAVE.name=v;save();$('nm').blur();snd('pick');back()};$('nok').onclick=set;$('nm').onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing&&e.keyCode!=229){e.preventDefault();set()}};$('back').onclick=()=>{snd('tap');$('nm').blur();back()};$('nm').onblur=()=>scrollTo(0,0);if(!first)$('nm').focus()} // スマホのキーボードでずれた画面を戻す
 // 勝ち抜き戦の入口とランキング（now: 今回の記録に印を付ける）
 const rows=(list,now)=>`<ol class="rank">${list.map((q,i)=>`<li${q==now?' class="now"':''}><i>${i+1}</i><span><b>${myName(q.name)}</b><small>${q.n}番・Lv${q.lv}・${UP[q.main].n}</small></span><strong>${q.s.toLocaleString('ja-JP')}</strong></li>`).join('')}</ol>`;
 const ranking=(n,now)=>SAVE.runs.length?rows(SAVE.runs.slice(0,n),now):'<p class="note">まだ記録がありません</p>';
-function gauntlet(){run=null;mode='title';$('hud').className='off';show(`<h2>勝ち抜き戦</h2><ul><li>倒れるまで続く勝負。番が進むほど、敵が強くなる</li><li>${RUN.rounds}番ごとに関所の主。倒すと次の関所へ</li><li>早く片付けるほど得点が高い</li><li>荷物はなし。消耗品は使えない（減らない）</li></ul>${mainChips()}<button class="main" id="go">挑む</button><button class="sub" id="back">問屋に戻る</button><h3 class="rh">ランキング${netOn()?'':'<small>このスマホの記録</small>'}</h3>${netOn()?`<div class="tabs"><button id="rk-all" aria-pressed="${rankTab=='all'}">全国</button><button id="rk-me" aria-pressed="${rankTab=='me'}">このスマホ</button></div>`:''}${netOn()&&rankTab=='all'?'<div id="wr"></div>':ranking(RUN.keep)}`);
+function gauntlet(){run=null;mode='title';$('hud').className='off';show(`<h2>勝ち抜き戦</h2><ul><li>倒れるまで続く勝負。番が進むほど、敵が強くなる</li><li>${RUN.rounds}番ごとに関所の主。倒すと次の関所へ</li><li>早く片付けるほど得点が高い</li><li>右上の「×1」で倍速。得点は変わらない。関所の主の番は、そこで押すまで等速</li><li>荷物はなし。消耗品は使えない（減らない）</li></ul>${mainChips()}<button class="main" id="go">挑む</button><button class="sub" id="back">問屋に戻る</button><h3 class="rh">ランキング${netOn()?'':'<small>このスマホの記録</small>'}</h3>${netOn()?`<div class="tabs"><button id="rk-all" aria-pressed="${rankTab=='all'}">全国</button><button id="rk-me" aria-pressed="${rankTab=='me'}">このスマホ</button></div>`:''}${netOn()&&rankTab=='all'?'<div id="wr"></div>':ranking(RUN.keep)}`);
  if(netOn()){for(const k of['all','me'])$('rk-'+k).onclick=()=>{snd('tap');rankTab=k;const y=$('pn').scrollTop;gauntlet();$('pn').scrollTop=y};showWorld()}
  mainPick(id=>{const y=$('pn').scrollTop;gauntlet();$('pn').scrollTop=y;$(id).focus({preventScroll:true})});$('go').onclick=()=>SAVE.name||SAVE.asked?runStart():(snd('tap'),naming(runStart,1));$('back').onclick=()=>{snd('tap');home()}}
 function runOver(){mode='over';ended={ok:0};const r=run,old=runBest(),pay=Math.round(r.score*RUN.pay),d=new Date,z=v=>String(v).padStart(2,'0'),q={s:r.score,n:r.n,lv:P.lv,name:SAVE.name,main:SAVE.main,at:`${d.getFullYear()}/${z(d.getMonth()+1)}/${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`};
@@ -2107,19 +2120,31 @@ async function sign(){if(pass&&Date.now()-passAt<3e6)return;let d=null;
  if(ME.r)try{d=await call(NET.renew,new URLSearchParams({grant_type:'refresh_token',refresh_token:ME.r}));pass=d.id_token;ME.id=d.user_id;ME.r=d.refresh_token}catch(e){if(e.code!=400)throw e}
  if(!d){d=await call(NET.login,{returnSecureToken:true});pass=d.idToken;ME.id=d.localId;ME.r=d.refreshToken;ME.s=0;ME.name=''}passAt=Date.now();saveMe()}
 // このスマホの最高記録がまだ載っていなければ載せる（つながらなかった分も、次に開いたときに載る）
-async function post(){const q=SAVE.runs[0],name=SAVE.name;if(!netOn()||ME.off||!q||q.s<ME.s||q.s==ME.s&&name==ME.name)return;const w=v=>({integerValue:String(v)});
+async function post(){const q=SAVE.runs[0],name=badName(SAVE.name)?'':SAVE.name;if(!netOn()||ME.off||!q||q.s<ME.s||q.s==ME.s&&name==ME.name)return;const w=v=>({integerValue:String(v)});
  for(let i=0;;i++)try{await sign();if(q.s<ME.s)return;await call(`${NET.store}/${docs()}:commit`,{writes:[{update:{name:`${docs()}/runs/${ME.id}`,fields:{s:w(q.s),n:w(q.n),lv:w(q.lv),name:{stringValue:name},main:{stringValue:q.main}}},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]}]},1);break}catch(e){if(i||e.code!=401&&e.code!=400)throw e;pass=''}
  ME.s=q.s;ME.name=name;saveMe();boardAt=0}
 async function fetchBoard(){if(board&&Date.now()-boardAt<NET.keep*1000)return board;const from=[{collectionId:'runs'}],n=v=>clamp(Math.floor(+(v&&v.integerValue)||0),0,1e12);
  const d=await call(`${NET.store}/${docs()}:runQuery`,{structuredQuery:{from,orderBy:[{field:{fieldPath:'s'},direction:'DESCENDING'}],limit:NET.top}});
- const list=d.filter(o=>o.document).map(({document:{name:id,fields:f}})=>({id:id.split('/').pop(),s:n(f.s),n:n(f.n),lv:n(f.lv),name:cleanName(f.name&&f.name.stringValue),main:f.main&&f.main.stringValue=='katana'?'katana':'shuriken'}));
+ const list=d.filter(o=>o.document).map(({document:{name:id,fields:f}})=>({id:id.split('/').pop(),s:n(f.s),n:n(f.n),lv:n(f.lv),name:cleanName(f.name&&f.name.stringValue),main:f.main&&f.main.stringValue=='katana'?'katana':'shuriken'})).filter(q=>q.id==ME.id||sane(q));for(const q of list)if(badName(q.name))q.name='';
  const i=list.findIndex(q=>q.id==ME.id);let rank=i+1;
  if(ME.s&&i<0){const c=await call(`${NET.store}/${docs()}:runAggregationQuery`,{structuredAggregationQuery:{structuredQuery:{from,where:{fieldFilter:{field:{fieldPath:'s'},op:'GREATER_THAN',value:{integerValue:String(ME.s)}}},limit:NET.count},aggregations:[{alias:'n',count:{}}]}});rank=n(c[0]&&c[0].result.aggregateFields.n)+1}
  boardAt=Date.now();return board={list,rank}}
+// 得点・番・レベルのつじつまが合うか。勝ち抜いた番だけで 50*n*(n-1) 点は必ず入り、どんなに速くても 180*n*n+2000 点は超えない（データベースのルールと同じ）
+const sane=q=>q.n>=1&&q.s<=180*q.n*q.n+2000&&q.s>=50*q.n*(q.n-1)&&q.lv<=q.n+10&&q.lv*8>=q.n;
 // 載せてから読む。続けて呼ばれても1つずつ行う
 const world=()=>line=line.catch(()=>{}).then(()=>post().catch(e=>{if(!e.code)throw e})).then(fetchBoard);
 const rankText=v=>v>NET.count?`${NET.count}位より下`:v+'位';
 let rankTab='all';
+/* ---------- 遊んだ人数（1日ごと）。数だけを足し、だれが遊んだかは送らない（自動操作のブラウザは数えない）。o 開いた / n 初めて開いた / p 配達か勝ち抜き戦を始めた ---------- */
+const DAY={d:'',o:0,p:0},dayOf=t=>new Date(t+324e5).toISOString().slice(0,10);let first=1,dayBusy={};
+try{const d=JSON.parse(localStorage.getItem('courier-day')||'null');if(d){first=0;for(const k in DAY)if(typeof d[k]==typeof DAY[k])DAY[k]=d[k]}}catch(_){}
+async function count(k){if(!netOn()||top!=self||moved||dayBusy[k]||navigator.webdriver&&!NET.store.includes('127.0.0.1'))return;const d=dayOf(Date.now());if(DAY.d!=d)Object.assign(DAY,{d,o:0,p:0});if(DAY[k])return;dayBusy[k]=1;
+ const up_=f=>({fieldPath:f,increment:{integerValue:'1'}});try{await call(`${NET.store}/${docs()}:commit`,{writes:[{transform:{document:`${docs()}/days/${d}`,fieldTransforms:k=='o'&&first&&isNew()?[up_('o'),up_('n')]:[up_(k)]}}]});if(DAY.d==d)DAY[k]=1;first=0;try{localStorage.setItem('courier-day',JSON.stringify(DAY))}catch(_){}}catch(_){}dayBusy[k]=0}
+// URLの最後に ?kazu を付けて開くと、14日分の人数が出る
+async function visits(){mode='title';show('<h2>遊んだ人数</h2><div id="vs"><p class="note">読み込み中…</p></div><button class="sub" id="back">問屋に戻る</button>');$('back').onclick=()=>{snd('tap');home()};const box=$('vs'),D=Array.from({length:14},(_,i)=>dayOf(Date.now()-i*864e5)),v=f=>Number(f&&f.integerValue)||0;let h;
+ try{const a=await call(`${NET.store}/${docs()}:batchGet`,{documents:D.map(d=>`${docs()}/days/${d}`)}),m={};for(const o of a)if(o.found)m[o.found.name.slice(-10)]=o.found.fields;
+  h=`<table class="vs"><tr><th>日付</th><th>開いた</th><th>うち初めて</th><th>遊んだ</th></tr>${D.map(d=>{const f=m[d]||{};return`<tr><td>${d.slice(5).replace('-','/')}</td><td>${v(f.o)}</td><td>${v(f.n)}</td><td><b>${v(f.p)}</b></td></tr>`}).join('')}</table><p class="note">1台を1日1回だけ数えます。Safariとホーム画面のアプリは、別の1台になります</p>`}catch(_){h='<p class="note">つながりませんでした</p>'}
+ if($('vs')==box)box.innerHTML=h}
 function showWorld(){const box=$('wr');if(!box)return;const draw_=h=>{if($('wr')==box)box.innerHTML=h};draw_('<p class="note">読み込み中…</p>');
  world().then(({list,rank})=>{if($('wr')!=box)return;const mine=list.find(q=>q.id==ME.id);draw_((list.length?rows(list,mine):'<p class="note">まだ記録がありません。一番乗りのチャンス！</p>')+(!mine&&rank&&!ME.off?`<p class="note">あなたは <b>${rankText(rank)}</b>（${ME.s.toLocaleString('ja-JP')}点）</p>`:'')+`<button class="sub" id="off">全国に載せる：${ME.off?'切':'入'}</button><p class="note">${ME.off?'すでに載っている記録は、そのまま残ります':'名前と記録が、ほかの人にも見えます'}</p>`);$('off').onclick=()=>{ME.off=ME.off?0:1;saveMe();snd('tap');showWorld()}},()=>{if($('wr')!=box)return;draw_('<p class="note">つながりませんでした。記録はこのスマホに残っています</p><button class="sub" id="retry">もう一度つなぐ</button>');$('retry').onclick=()=>{snd('tap');showWorld()}})}
 // 問屋の店先
@@ -2178,7 +2203,7 @@ function title(){mode='title';$('hud').className='off';const n=Math.ceil(STAGES.
 // ステージの説明
 const guideText=t=>t.replace('{lv}',CFG.boss.recommendedLevel).replace('{n}',lack()+'レベル');
 function brief(i){run=null;setStage(i);page=Math.floor(i/PAGE);reset();mode='title';$('hud').className='off';show(`<h2>${CFG.name}</h2><p>荷物を守って、${mmss(CFG.timeLimit)} 以内に${CFG.goalName}へ届けよう${CFG.tutorial?'':`<br>ボス推奨 Lv${CFG.boss.recommendedLevel}`}</p>${CFG.tutorial?`<p class="lead">${CFG.tutorial.lead}</p><ol class="steps">${CFG.tutorial.steps.map((t,i)=>`<li><i>${i+1}</i>${guideText(t)}</li>`).join('')}</ol>`:''}<ul>${CFG.guide.map(t=>`<li>${t}</li>`).join('')}</ul>${mainChips()}<button class="main" id="go">出発する</button><button class="sub" id="back">ステージ選択に戻る</button>`);mainPick(id=>{const y=$('pn').scrollTop;brief(i);$('pn').scrollTop=y;$(id).focus({preventScroll:true})});$('back').onclick=()=>{snd('tap');title()};$('go').onclick=()=>{start();setTimeout(()=>snd('start'),60)}}
-function start(){run=null;reset();mode='play';hide();$('hud').className='';CFG.tutorial?say(CFG.tutorial.start,4.5,'#ffd95a'):say('経験値を集めて関所へ');hud()}
+function start(){run=null;reset();count('p');mode='play';hide();$('hud').className='';CFG.tutorial?say(CFG.tutorial.start,4.5,'#ffd95a'):say('経験値を集めて関所へ');hud()}
 // 奥義：巻物を持ち、武器とスキルがそろうと、取るまで必ず選択肢に出る
 const ougiReady=k=>own(k)&&!up[k]&&up[ARTS[k].of]>0&&up[ARTS[k].by]>0&&up[ARTS[k].of]+up[ARTS[k].by]>=CFG.ougi.ready;
 function levelUp(){
@@ -2212,10 +2237,10 @@ function finish(ok,why){
 }
 $('pause').onclick=pauseGame;
 // 使用ボタン：移動中の2本目の指でも効くように、指を離した瞬間に使う（ボタンの外へずらせば取り消し）
-{const u=$('use');let last=-1e9;const go=()=>{if(performance.now()-last<400)return;last=performance.now();useItem()};
+for(const[id,act,gap]of[['use',useItem,400],['spd',spdTap,200]]){const u=$(id);let last=-1e9;const go=()=>{if(performance.now()-last<gap)return;last=performance.now();act()};
  u.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
  u.addEventListener('pointerup',e=>{const q=u.getBoundingClientRect();if(e.clientX>=q.left&&e.clientX<=q.right&&e.clientY>=q.top&&e.clientY<=q.bottom)go()});u.onclick=go;
- addEventListener('keydown',e=>{if(e.key=='e'&&!e.repeat&&mode=='play')go()})}
+ addEventListener('keydown',e=>{if(e.key==(id=='use'?'e':'f')&&!e.repeat&&mode=='play')go()})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseGame();if(AU.c)AU.c.suspend().catch(()=>{})}else if(AU.c&&(AU.on||BGM.on))AU.c.resume().catch(()=>{})});
 
 /* ---------- 画面サイズとメインループ ---------- */
@@ -2223,8 +2248,8 @@ let dpr=1;
 function fit(){const h=innerHeight,w=Math.min(innerWidth,Math.max(300,h*.66),560);$('game').style.width=w+'px';S=w/VW;VH=h/S;dpr=Math.min(devicePixelRatio||1,2);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
 addEventListener('resize',()=>{fit();if(getComputedStyle($('rot')).display!='none')pauseGame()});
 let last=0;
-function loop(t){let dt=Math.min(.05,(t-last)/1000||0);last=t;if(mode=='play'&&G.stop>0)G.stop-=dt;else if(mode=='play'){if(G.slow>0){G.slow-=dt;dt*=.35}update(dt/2);if(mode=='play')update(dt/2);if(mode=='play')hud()}draw();requestAnimationFrame(loop)}
-fit();reset();home();if(NEWS.length&&SAVE.ok&&NEWS[0].at>newsRead())news();requestAnimationFrame(loop);
+function loop(t){let dt=Math.min(.05,(t-last)/1000||0);last=t;const k=speed();if(mode=='play'&&G.stop>0)G.stop-=dt*k;else if(mode=='play'){if(G.slow>0){G.slow-=dt*k;dt*=.35}for(let i=0;i<k*2&&mode=='play';i++)update(dt/2);if(mode=='play')hud()}draw();requestAnimationFrame(loop)}
+fit();reset();home();if(NEWS.length&&SAVE.ok&&NEWS[0].at>newsRead())news();if(/[?&]kazu\b/.test(location.search)&&netOn())visits();count('o');requestAnimationFrame(loop);
 setTimeout(bgmLoad,300);setInterval(bgmStep,250);
 </script>
 </body>
