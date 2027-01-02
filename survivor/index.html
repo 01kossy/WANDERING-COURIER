@@ -219,6 +219,7 @@ const NEWS_SHOWN=5;        // 一度に並べる件数
    ============================================================ */
 /* ---------- 1. 全ステージ共通 ---------- */
 const COMMON={
+ fast:2,                      // 倍速ボタンの速さ（勝ち抜き戦と、クリア済みのステージ）
  goalDistance:420,       // 関所の門から目的地までの距離
  roadAngle:35,           // 関所の方角のばらつき（真上から左右に何度まで）
  placeJitter:60,         // 森や町の場所のばらつき
@@ -862,8 +863,7 @@ const RUN={
  // 得点：敵 = 経験値*kill、勝ち抜き = 番数*clear、早さ = (par秒 - かかった秒数)*fast、主 = 関所の数*boss。敵と早さは1番ごとに +10%
  score:{kill:10, clear:100, par:[25,45], fast:10, boss:500},
  pay:0.05,                    // 得点の何割を、文でもらえるか
- keep:10,                     // ランキングに残す数
- fast:2                       // 倍速ボタンの速さ（関所の主の番は、そこで押すまで等速）
+ keep:10                      // ランキングに残す数
 };
 /* ---------- 全国ランキング（Firebase）。project と key が空なら、このスマホの記録だけになる ---------- */
 const NET={
@@ -1359,11 +1359,12 @@ function runStep(dt){const r=run;G.t=CFG.timeLimit;r.el+=dt;r.wt+=dt;
 function runWin(boss){const r=run,S=RUN.score,q=runAt(r.n),fast=Math.round(Math.max(0,S.par[boss]-r.wt)*S.fast*runUp()),win=r.n*S.clear,head=boss?S.boss*(q.b+1):0,v=fast+win+head,h=Math.min(P.mhp-P.hp,P.mhp*RUN.heal[boss]);runScore(v);r.mad=0;P.hp+=h;if(h>=1)num(P.x,P.y-30,'+'+Math.round(h),'#a6e87f',20);
  for(const g of gems)if(!g.heal){g.go=1;g.fast=Math.max(380,hyp(P.x-g.x,P.y-g.y)*2)}r.ph='ready';r.go=boss;r.t=boss?3.2:2.5;r.res={n:r.n,t:r.wt,par:S.par[boss],fast,win,head,v};G.msgT=0;if(!boss)snd('take')}
 function runStart(){run={n:0,score:0,ph:'ready',t:.9,el:0,wt:0,q:[],all:0,k:0,go:0};P=null;runPost(runAt(1));count('p');mode='play';hide();$('hud').className='';say(CFG.name,1.4,'#ffd95a');hud()}
-// 倍速：ふつうの番は、選んだ速さを覚えておく。関所の主の番は等速で始まり、そこで倍速にすると、その勝負の間の主の番は倍速になる
-let FAST=0;try{FAST=localStorage.getItem('courier-fast')=='1'?1:0}catch(_){}
-const speed=()=>run&&(run.ph=='boss'?run.fb:FAST)?RUN.fast:1;
-function spdShow(){const b=$('spd'),v=speed(),t='×'+v;b.hidden=!run;if(b.textContent!=t){b.textContent=t;b.setAttribute('aria-pressed',v>1);b.setAttribute('aria-label',v>1?'倍速。押すと等速':'等速。押すと倍速')}}
-function spdTap(){if(!run||mode!='play')return;if(run.ph=='boss')run.fb=run.fb?0:1;else{FAST=FAST?0:1;try{localStorage.setItem('courier-fast',String(FAST))}catch(_){}}snd('pick');spdShow()}
+// 倍速：勝ち抜き戦と、クリアしたことのあるステージの配達で使える。速さは別々に覚える（FAST の 0 配達 / 1 勝ち抜き戦）
+// ボス戦（関所の主の番）は等速で始まり、そこで倍速にすると、その配達や勝負の間のボス戦は倍速になる
+let FAST=[0,0];try{const v=localStorage.getItem('courier-fast')||'';FAST=[+(v[0]=='1'),+(v[1]=='1')]}catch(_){}
+const canFast=()=>!!run||cleared(stage),inBoss=()=>run?run.ph=='boss':G.fight,speed=()=>canFast()&&(inBoss()?(run||G).fb:FAST[run?1:0])?CFG.fast:1;
+function spdShow(){const b=$('spd'),v=speed(),t='×'+v;b.hidden=!canFast();if(b.textContent!=t){b.textContent=t;b.setAttribute('aria-pressed',v>1);b.setAttribute('aria-label',v>1?'倍速。押すと等速':'等速。押すと倍速')}}
+function spdTap(){if(!canFast()||mode!='play')return;if(inBoss()){const o=run||G;o.fb=o.fb?0:1}else{FAST[run?1:0]^=1;try{localStorage.setItem('courier-fast',FAST.join(''))}catch(_){}}snd('pick');spdShow()}
 // 勝ち抜いた直後の内訳：クリア時間が、そのまま早さの得点になることを見せる
 function drawClear(){const o=run.res,f=v=>'+'+v.toLocaleString('ja-JP')+'点',w=272,x=VW/2-w/2,late=o.t>=o.par,L=[[`クリア時間 ${o.t.toFixed(1)}秒`,'早さ '+f(o.fast),late?'#b9c2d0':'#ffd95a'],['勝ち抜き',f(o.win),'#fff'],...(o.head?[['関所の主',f(o.head),'#fff']]:[])],h=98+L.length*22,y=hudBottom+10+h<VH*.57-58?hudBottom+10:VH*.57+34; // 低い画面では、飛脚の下に出す
  cx.save();cx.fillStyle='rgba(20,28,42,.88)';cx.beginPath();cx.roundRect?cx.roundRect(x,y,w,h,10):cx.rect(x,y,w,h);cx.fill();cx.strokeStyle='#e5b23c';cx.lineWidth=2;cx.stroke();
@@ -2120,7 +2121,7 @@ async function sign(){if(pass&&Date.now()-passAt<3e6)return;let d=null;
  if(ME.r)try{d=await call(NET.renew,new URLSearchParams({grant_type:'refresh_token',refresh_token:ME.r}));pass=d.id_token;ME.id=d.user_id;ME.r=d.refresh_token}catch(e){if(e.code!=400)throw e}
  if(!d){d=await call(NET.login,{returnSecureToken:true});pass=d.idToken;ME.id=d.localId;ME.r=d.refreshToken;ME.s=0;ME.name=''}passAt=Date.now();saveMe()}
 // このスマホの最高記録がまだ載っていなければ載せる（つながらなかった分も、次に開いたときに載る）
-async function post(){const q=SAVE.runs[0],name=badName(SAVE.name)?'':SAVE.name;if(!netOn()||ME.off||!q||q.s<ME.s||q.s==ME.s&&name==ME.name)return;const w=v=>({integerValue:String(v)});
+async function post(){const q=SAVE.runs.find(sane),name=badName(SAVE.name)?'':SAVE.name;if(!netOn()||ME.off||!q||q.s<ME.s||q.s==ME.s&&name==ME.name)return;const w=v=>({integerValue:String(v)});
  for(let i=0;;i++)try{await sign();if(q.s<ME.s)return;await call(`${NET.store}/${docs()}:commit`,{writes:[{update:{name:`${docs()}/runs/${ME.id}`,fields:{s:w(q.s),n:w(q.n),lv:w(q.lv),name:{stringValue:name},main:{stringValue:q.main}}},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]}]},1);break}catch(e){if(i||e.code!=401&&e.code!=400)throw e;pass=''}
  ME.s=q.s;ME.name=name;saveMe();boardAt=0}
 async function fetchBoard(){if(board&&Date.now()-boardAt<NET.keep*1000)return board;const from=[{collectionId:'runs'}],n=v=>clamp(Math.floor(+(v&&v.integerValue)||0),0,1e12);
@@ -2202,7 +2203,7 @@ function title(){mode='title';$('hud').className='off';const n=Math.ceil(STAGES.
  STAGES.forEach((_,i)=>{if($('st'+i))$('st'+i).onclick=()=>{snd('tap');brief(i)}})}
 // ステージの説明
 const guideText=t=>t.replace('{lv}',CFG.boss.recommendedLevel).replace('{n}',lack()+'レベル');
-function brief(i){run=null;setStage(i);page=Math.floor(i/PAGE);reset();mode='title';$('hud').className='off';show(`<h2>${CFG.name}</h2><p>荷物を守って、${mmss(CFG.timeLimit)} 以内に${CFG.goalName}へ届けよう${CFG.tutorial?'':`<br>ボス推奨 Lv${CFG.boss.recommendedLevel}`}</p>${CFG.tutorial?`<p class="lead">${CFG.tutorial.lead}</p><ol class="steps">${CFG.tutorial.steps.map((t,i)=>`<li><i>${i+1}</i>${guideText(t)}</li>`).join('')}</ol>`:''}<ul>${CFG.guide.map(t=>`<li>${t}</li>`).join('')}</ul>${mainChips()}<button class="main" id="go">出発する</button><button class="sub" id="back">ステージ選択に戻る</button>`);mainPick(id=>{const y=$('pn').scrollTop;brief(i);$('pn').scrollTop=y;$(id).focus({preventScroll:true})});$('back').onclick=()=>{snd('tap');title()};$('go').onclick=()=>{start();setTimeout(()=>snd('start'),60)}}
+function brief(i){run=null;setStage(i);page=Math.floor(i/PAGE);reset();mode='title';$('hud').className='off';show(`<h2>${CFG.name}</h2><p>荷物を守って、${mmss(CFG.timeLimit)} 以内に${CFG.goalName}へ届けよう${CFG.tutorial?'':`<br>ボス推奨 Lv${CFG.boss.recommendedLevel}${cleared(i)?"・右上の「×1」で倍速":""}`}</p>${CFG.tutorial?`<p class="lead">${CFG.tutorial.lead}</p><ol class="steps">${CFG.tutorial.steps.map((t,i)=>`<li><i>${i+1}</i>${guideText(t)}</li>`).join('')}</ol>`:''}<ul>${CFG.guide.map(t=>`<li>${t}</li>`).join('')}</ul>${mainChips()}<button class="main" id="go">出発する</button><button class="sub" id="back">ステージ選択に戻る</button>`);mainPick(id=>{const y=$('pn').scrollTop;brief(i);$('pn').scrollTop=y;$(id).focus({preventScroll:true})});$('back').onclick=()=>{snd('tap');title()};$('go').onclick=()=>{start();setTimeout(()=>snd('start'),60)}}
 function start(){run=null;reset();count('p');mode='play';hide();$('hud').className='';CFG.tutorial?say(CFG.tutorial.start,4.5,'#ffd95a'):say('経験値を集めて関所へ');hud()}
 // 奥義：巻物を持ち、武器とスキルがそろうと、取るまで必ず選択肢に出る
 const ougiReady=k=>own(k)&&!up[k]&&up[ARTS[k].of]>0&&up[ARTS[k].by]>0&&up[ARTS[k].of]+up[ARTS[k].by]>=CFG.ougi.ready;
