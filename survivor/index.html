@@ -851,7 +851,7 @@ const STAGES=[
  },
  {
   name:'黄泉路', note:'拾い残した魂が、亡者になって起き上がる', look:'yomi', goalName:'彼岸の里',
-  guide:['敵が落とした魂は、6秒たつと亡者になる。早めに拾おう','お地蔵さまのまわりでは、魂は起き上がらない','火車は魂を食べる。金色に光ったら倒しどき','馬頭は、赤い線にそって突進する','閻魔大王の「動くな！」は止まり、「動け！」は動き続ける'],
+  guide:['落ちた魂は6秒で亡者になる。倒せば経験値が戻る','お地蔵さまのまわりでは、魂は起き上がらない','火車は魂を食べる。金色に光ったら倒しどき','馬頭は、赤い線にそって突進する','閻魔大王の「動くな！」は止まり、「動け！」は動き続ける'],
   timeLimit:240,
   gateDistance:2500,
 
@@ -1413,13 +1413,15 @@ function paradeBreak(){const R=CFG.parade;for(let i=1;i<R.count;i++){const o=mar
 function soulReset(){const J=CFG.soul.jizo;G.jizo=[];for(let a=J.from,i=0;a<G.wall-CFG.boss.arenaRadius-260;a+=J.every,i++)G.jizo.push(at(a,i%2?-J.side:J.side));if(G.town)G.jizo.push({x:G.town.x-20,y:G.town.y+62})}
 const soulTime=()=>G.extra&&CFG.request.rise||CFG.soul.rise,judging=()=>!!CFG.soul&&G.fight&&B.st=='judgeAim'; // 裁きの間は、魂も亡者も動かない
 const soulSafe=(x,y)=>!G.fight&&(G.jizo.some(j=>hyp(x-j.x,y-j.y)<CFG.soul.jizo.radius)||!!G.town&&inside(G.town,x,y,20));
-// g.age は落ちてからの秒数。g.calm の魂（亡者や火車が落としたもの）は起き上がらない
+// g.age は落ちてからの秒数。g.calm の魂（亡者や火車が落としたもの）は起き上がらない。g.home は飛脚へ飛んでいく魂
 function soulStep(dt){if(G.beaten||judging())return;const S=CFG.soul,T=soulTime();let n=0;for(const e of E)if(e.soul)n++;
  for(const g of gems){if(g.heal||g.calm||g.go||!G.fight&&(Math.abs(g.x-P.x)>VW/2+40||Math.abs(g.y-P.y)>VH*.6+40))continue;if(soulSafe(g.x,g.y)){g.age=0;continue}
   const a=g.age||0;g.age=a+dt;if(a<T-S.warn&&g.age>=T-S.warn&&!G.soulMsg){G.soulMsg=1;say('赤く光る魂は、もうすぐ起き上がる！',2.2,'#ffb39e')}
   if(g.age<T||n>=S.most||E.length>=CFG.maxEnemies)continue;
   const c=CFG.enemies.moja;n++;g.up=1;puff(g.x,g.y,'#8ee6ee',7);ring(g.x,g.y,30,'#a8ecff',.35);snd('foxfire');E.push({k:'moja',soul:1,x:g.x,y:g.y,hp:c.hp+c.more*g.v,r:SIZE.moja*.4,sp:c.speed*rnd(.9,1.1),dmg:c.damage,xp:g.v,hit:0,sc:0,w:rnd(0,9)})}
  gems=gems.filter(g=>!g.up)}
+// 亡者を倒すと、元の経験値が青い火のまま飛脚へ飛んでくる（拾いに行かなくてよい）
+function soulHome(e){num(e.x,e.y-46,'魂 +'+Math.max(1,Math.round(e.xp)),'#a8ecff',16);return{calm:1,go:1,home:1,fast:Math.max(420,hyp(P.x-e.x,P.y-e.y)*2)}}
 // 馬頭：予告した線にそって突進する（戻り値は進む向き）
 function rushStep(e,d,dx,dy,dt){const w=CFG.enemies[e.k].rush;
  if(e.air>0){e.air-=dt;e.x+=e.lx*w.speed*dt;e.y+=e.ly*w.speed*dt;return 0}
@@ -1430,7 +1432,8 @@ const full=e=>(e.ate||0)>=CFG.enemies[e.k].eat.full;
 function eatStep(e,c,sp,dt){if(e.ate&&!seen(e,20)&&(full(e)||hyp(e.x-P.x,e.y-P.y)>VH*.75))return c.eat.chase;if(full(e))return 1;let g=null,m=c.eat.range**2;for(const o of gems){if(o.heal||o.go||o.up)continue;const q=(o.x-e.x)**2+(o.y-e.y)**2;if(q<m){m=q;g=o}}if(!g)return 1;
  const d=Math.sqrt(m)||1,v=Math.min(d,sp*dt);e.x+=(g.x-e.x)/d*v;e.y+=(g.y-e.y)/d*v;
  if(d<e.r+6){g.up=1;e.ate=(e.ate||0)+g.v;e.hp+=g.v*c.eat.hp;e.r=SIZE[e.k]*.4*Math.min(c.eat.most,1+e.ate*c.eat.grow);gems=gems.filter(o=>!o.up);puff(e.x,e.y,'#8ee6ee',3);if(full(e)){ring(e.x,e.y,70,'#ffd95a',.5);snd('bell');say(c.fullTip,2.2,'#ffd95a')}else if(!G.eatMsg&&seen(e,0)){G.eatMsg=1;say(c.tip,2.2,'#ffcf6b')}}return 0}
-function spit(e){const n=Math.min(8,Math.ceil(e.ate/2));for(let i=0;i<n;i++){const a=i/n*TAU;gems.push({x:e.x+Math.cos(a)*26,y:e.y+Math.sin(a)*26,v:e.ate/n,calm:1})}num(e.x,e.y-34,'魂をはき出した！','#ffd95a',17)}
+function spit(e){const n=Math.min(8,Math.ceil(e.ate/2)),v=i=>Math.floor(e.ate/n)+(i<e.ate%n?1:0); // 端数が出ないように整数で配る
+ for(let i=0;i<n;i++){const a=i/n*TAU;gems.push({x:e.x+Math.cos(a)*26,y:e.y+Math.sin(a)*26,v:v(i),calm:1})}num(e.x,e.y-34,'魂をはき出した！','#ffd95a',17)}
 // 裁き：'stop' 動くな / 'go' 動け。次の2つ分を先に決めておく
 const verdicts=()=>[0,1].map(()=>Math.random()<.5?'stop':'go'),WORD={stop:'動くな！',go:'動け！'};
 // 鏡の光：飛脚のいた所を通る線。B.beams の t は光るまでの秒数（負は光っている間）
@@ -1549,7 +1552,7 @@ function strike(e,d,by,guard=0){
  if(e.rare)rareWin(e);if(run)runScore(e.xp*RUN.score.kill*runUp());if(e.lead)paradeBreak();if(e.loot)regain(e);if(e.ate)spit(e);G.kills++;if(e.k=='nurikabe')G.walls=(G.walls||0)+1;const heavy=CFG.enemies[e.k].heavy,boom=CFG.enemies[e.k].blast;if(boom){aimRain(e.x,e.y,boom.radius,boom.delay,boom.damage,0,boom.hit);snd('warn')}puff(e.x,e.y,TINT[e.k],heavy?16:6);fx.push({k:'s',s:e.k,x:e.x,y:e.y,t:.16,m:.16});snd(heavy?'bigkill':'kill');
  if(heavy){ring(e.x,e.y,60,'#e5b23c');G.stop=CFG.feel.hitStop;if(!calm)G.shake=.12}
  if(Math.random()<CFG.healDrop.chance)gems.push({x:e.x+10,y:e.y,heal:1});
- const lucky=own('luck')&&Math.random()<SECRET.items.luck.effect;gems.push({x:e.x,y:e.y,v:e.xp*(lucky?2:1),lucky,calm:e.soul});if(lucky)ring(e.x,e.y,26,'#ffd95a',.5);
+ const lucky=own('luck')&&Math.random()<SECRET.items.luck.effect;gems.push({x:e.x,y:e.y,v:e.xp*(lucky?2:1),lucky,...(e.soul?soulHome(e):0)});if(lucky)ring(e.x,e.y,26,'#ffd95a',.5);
  // 地面に残る数が上限を超えたら、画面の外で一番遠い経験値から片付ける（倒した場所には必ず落とす）
  if(gems.length>CFG.maxGems){let far=-1,m=hyp(VW,VH)**2;gems.forEach((g,i)=>{const d=(g.x-P.x)**2+(g.y-P.y)**2;if(!g.heal&&!g.fast&&d>m){m=d;far=i}});if(far>=0)gems.splice(far,1)}
 }
@@ -1649,7 +1652,7 @@ const neckOut=e=>{const w=CFG.enemies[e.k].neck,t=e.neck;return t===undefined||t
 function stealFrom(e,c){const had=P.cargo;hurt(e.dmg,0,Math.min(c.cargoDamage,Math.max(0,had-1)));const v=had-P.cargo;if(v>0){e.loot=v;e.life=c.steal.life;say(c.tip,2.2,'#ff8d7a')}}
 function moveEnemies(dt){
  for(const e of E){const dx=P.x-e.x,dy=P.y-e.y,d=hyp(dx,dy)||1;if(e.rare){rareMove(e,dx,dy,d,dt);continue}if(e.lead){e.hit-=dt;e.sc-=dt;e.held-=dt;e.w+=dt*7;continue}
-  if(!run&&!e.ate&&(Math.abs(dx)>VW||Math.abs(dy)>VH*.9)||e.loot&&(e.life-=dt)<=0){e.hp=0;if(e.loot)say('狐に荷物の一部を持ち逃げされた',2,'#ff8d7a');continue} // 振り切った敵は消える
+  if(!run&&!e.ate&&(Math.abs(dx)>VW||Math.abs(dy)>VH*.9)||e.loot&&(e.life-=dt)<=0){e.hp=0;if(e.soul)gems.push({x:e.x,y:e.y,v:e.xp,calm:1});if(e.loot)say('狐に荷物の一部を持ち逃げされた',2,'#ff8d7a');continue} // 振り切った敵は消える（亡者は元の魂に戻り、その場に残る）
   if(e.held>0||judging()){e.held-=dt;e.hit-=dt;e.sc-=dt;continue} // 式神に止められている間は、動かず攻撃もしない
   const c=CFG.enemies[e.k],sp=up.goma?e.sp*thick(e,d):e.sp;if(c.strafe&&d>46){const a=Math.atan2(dy,dx)+(Math.sin(e.w*.55)>0?1:-1)*c.strafe;e.x+=(Math.cos(a)-dx/d)*sp*dt;e.y+=(Math.sin(a)-dy/d)*sp*dt}
   if(c.swim&&wet(e.x,e.y)){e.x+=dx/d*sp*(c.swim-1)*dt;e.y+=dy/d*sp*(c.swim-1)*dt}
@@ -2014,7 +2017,7 @@ function drawJizo(){const R=CFG.soul.jizo.radius,f=(x,y,L)=>{for(const[c,a,b,w,h
 // 魂：落ちた経験値のまわりの青い火。起き上がる前は赤く光って大きくなる
 function drawSoul(g){if(!seen(g,20))return;const T=soulTime(),w=g.calm||g.go?9:T-(g.age||0),hot=w<CFG.soul.warn,q=hot?1-Math.max(0,w)/CFG.soul.warn:0,z=(g.v>5?24:18)+q*9;
  if(hot){const on=calm||Math.sin(G.el*(9+q*12))>-.2;cx.fillStyle=`rgba(255,70,70,${on?.5:.22})`;cx.beginPath();cx.arc(g.x,g.y,13+q*7,0,TAU);cx.fill();cx.strokeStyle='#ff5a5a';cx.lineWidth=2.5;cx.beginPath();cx.arc(g.x,g.y,13+q*7,-Math.PI/2,-Math.PI/2+TAU*(1-q));cx.stroke();flame(g.x,g.y+9,z,g.x)}
- else if(!g.calm)foxfire(g.x,g.y+9,z,g.x)}
+ else if(!g.calm||g.home)foxfire(g.x,g.y+9,z,g.x)}
 // 馬頭の予告・火車・亡者（描いたら true）
 function drawYomi(e){const c=CFG.enemies[e.k],z=SIZE[e.k];
  if(e.low>0&&c.rush){const l=c.rush.speed*c.rush.time;cx.save();cx.translate(e.x,e.y);cx.rotate(Math.atan2(e.ly,e.lx));cx.fillStyle='rgba(215,45,30,.3)';cx.strokeStyle='rgba(215,45,30,.85)';cx.lineWidth=2;cx.fillRect(0,-e.r-8,l,e.r*2+16);cx.strokeRect(0,-e.r-8,l,e.r*2+16);cx.restore();sprite(e.k,e.x+(calm?0:Math.sin(e.low*60)*2),e.y,z*1.06,e.hit,P.x<e.x);return true}
@@ -2163,7 +2166,7 @@ function hud(){
  fill('hpB',P.hp/P.mhp);txt('hpT',`${Math.ceil(P.hp)}/${P.mhp}`);fill('cgB',P.cargo/CFG.cargo.max);$('cgB').style.background=P.burn>0?'#e2552a':'';txt('cgT',cargoP()+'%');txt('cgN',(P.burn>0?'炎上中':G.extra?'荷物×2':'荷物')+(SAVE.cord?'＋紐':''));
  const it=GOODS[SAVE.item];$('use').hidden=!it;if(it){txt('useI',it.i);txt('useN',it.name);$('use').style.setProperty('--k',it.k)}
  txt('tmT',mmss(G.t));$('time').className=G.t<=30?'low':'';
- fill('xpB',P.xp/need(P.lv));txt('lvT','Lv '+P.lv);txt('xpT',`次まで ${need(P.lv)-P.xp}`);
+ fill('xpB',P.xp/need(P.lv));txt('lvT','Lv '+P.lv);txt('xpT',`次まで ${Math.ceil(need(P.lv)-P.xp-1e-6)}`);
  const t=G.passed?at(G.goal,0):G.beaten?at(G.wall,0):B,dx=(G.beaten?t.x:G.ux*CFG.gateDistance)-P.x,dy=(G.beaten?t.y:G.uy*CFG.gateDistance)-P.y;
  $('arrow').style.transform=`rotate(${Math.atan2(dx,-dy)}rad)`;
  const m=Math.round(hyp(dx,dy)/10),s=`${G.passed?CFG.goalName:'関所'} ${m}m｜ボス推奨 Lv${R}`;txt('goT',s);
@@ -2174,7 +2177,7 @@ function hud(){
 // 勝ち抜き戦の表示：荷物の欄は残りの敵、時間の欄は番数、矢印は一番近い敵
 function runHud(){const r=run,left=r.ph=='mob'?r.q.length+E.length:0,best=runBest(),T=G.fight?B:near(P.x,P.y,1e4);
  fill('hpB',P.hp/P.mhp);txt('hpT',`${Math.ceil(P.hp)}/${P.mhp}`);$('cgB').style.background='#674080';fill('cgB',r.ph=='boss'?1:left/(r.all||1));txt('cgN','残りの敵');txt('cgT',r.ph=='boss'?'関所の主':left+'体');$('use').hidden=true;
- txt('tmL','勝ち抜き');txt('tmT',Math.max(1,r.n)+'番');$('time').className='';fill('xpB',P.xp/need(P.lv));txt('lvT','Lv '+P.lv);txt('xpT',`次まで ${need(P.lv)-P.xp}`);
+ txt('tmL','勝ち抜き');txt('tmT',Math.max(1,r.n)+'番');$('time').className='';fill('xpB',P.xp/need(P.lv));txt('lvT','Lv '+P.lv);txt('xpT',`次まで ${Math.ceil(need(P.lv)-P.xp-1e-6)}`);
  if(T)$('arrow').style.transform=`rotate(${Math.atan2(T.x-P.x,P.y-T.y)}rad)`;txt('goT',`得点 ${r.score.toLocaleString('ja-JP')}`);const j=$('judge'),over=r.score>best;txt('judge',!best?'初挑戦':over?'記録更新中！':`最高 ${best.toLocaleString('ja-JP')}`);j.className=best&&over?'ok':'';
  $('task').hidden=true;$('bossbar').hidden=!G.fight;const hb=$('bossbar').hidden?$('xp'):$('bossbar');hudBottom=hb.getBoundingClientRect().bottom/S;if(G.fight){fill('bsB',B.hp/B.mhp);txt('bsN',CFG.boss.name);txt('bsT',pct(Math.max(0,B.hp)/B.mhp))}}
 function show(html){joy.on=joy.x=joy.y=0;for(const k in keys)keys[k]=0;$('pn').innerHTML=html;$('pn').scrollTop=0;$('ov').className='on';adBanner()}
