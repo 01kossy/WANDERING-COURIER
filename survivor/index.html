@@ -66,6 +66,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 /* 重ねて出す画面 */
 #ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(12,18,28,.72)}
 #ov.on{display:flex}
+#pn .keep{margin:12px 0 0;padding:10px 8px;border-radius:9px;background:#fffaf0;border:2px solid var(--gold);font-size:14px;line-height:1.6}.keep strong{font-size:19px;color:var(--red);font-variant-numeric:tabular-nums}.main small{display:block;font-size:12px;font-weight:400}
+#ad{display:none;position:absolute;z-index:3;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 50px);padding:env(safe-area-inset-top,0px) 12px 0;background:#fff;color:#1b2536;font-size:13px;line-height:1.35}
+.ads #ad{display:flex;align-items:center;gap:10px}.ads #ov{padding-top:calc(env(safe-area-inset-top,0px) + 60px)}#ad i{width:34px;height:34px;border-radius:6px;background:#9fb4cc}#ad span{flex:1;font-weight:700}#ad small{display:block;font-size:11px;font-weight:400;color:#5d6470}
+@media(max-height:700px){.ads #pn:has(#shop){padding:12px 16px}.ads #pn:has(#shop) h1{font-size:24px}.ads #shop{width:80%;margin:6px auto 0}}@media(max-height:600px){.ads #ov{padding-bottom:8px;padding-top:calc(env(safe-area-inset-top,0px) + 56px)}.ads #shop{width:64%;margin-top:4px}.ads #pn:has(#shop) .sub{min-height:40px;margin-top:6px}.ads #pn:has(#shop) .who canvas{width:35px;height:45px}}
+#adv{position:absolute;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;background:#10161f;color:#fff;text-align:center;font-size:15px;line-height:1.6}#adv b{font-size:21px}#adv .sub{min-width:220px;color:var(--ink)}
 #pn{width:100%;max-width:360px;max-height:100%;overflow:auto;background:var(--paper);border-radius:12px;padding:20px 18px;text-align:center}
 #pn h1{font-size:29px}#pn h2{font-size:23px}
 #pn p{font-size:14px;line-height:1.7;margin:10px 0}
@@ -166,6 +171,7 @@ dt{color:#6f6350}dd{margin:0;text-align:right;font-weight:700;font-variant-numer
  </div>
  <button id="use" hidden><b id="useI"></b><span id="useN"></span></button>
  <div id="ov"><div id="pn"></div></div>
+ <div id="ad" role="complementary" aria-label="広告"></div>
 </div>
 <div id="rot">スマホを縦向きにしてください</div>
 <script>
@@ -332,6 +338,10 @@ const COMMON={
  passives:{power:.12, haste:.08, speed:.07, hp:20, magnet:.35, pack:.15}
 };
 
+/* ---------- 広告（mode: 'off' で何も出ない。'dummy' は見本の広告。本物は adShow と adBanner の中を差し替える） ---------- */
+const ADS={mode:'off', wait:5,                     // wait: 見本の動画広告の長さ（秒）
+ coin:{per:3000, day:3},                           // 文をもらう。per: クリアしたステージ1つあたりの文 / day: 1日の回数
+ revive:{hp:0.5, safe:3, push:230, left:5}};       // 復活。hp: 戻る体力の割合 / safe: 無敵の秒数 / push: 敵を遠ざける距離 / left: 残り時間がこの秒数より短いと出さない
 /* ---------- 2. 問屋で買える道具（price: 1段階目からの値段（数だけ段階がある） / effect: 1段階ごとの効果） ---------- */
 const SHOP={
  sandal:{name:'上等な草鞋',i:'足',k:'#5f8a3a',price:[400,800,1300,2000,3000],effect:0.02,text:v=>`移動の速さ +${Math.round(v*100)}%`},
@@ -970,7 +980,7 @@ const BGM={on:true,buf:{},data:{},wait:0,now:null,pos:{},id:null},BGM_SR=32000,B
 function bgmLoad(){if(BGM.wait||!BGM.on)return;BGM.wait=1;const got=(k,d)=>{BGM.data[k]=d;bgmStep()},left=()=>BGM_ALL.filter(k=>!BGM.data[k]&&!BGM.buf[k]),here=()=>{const k=left()[0];if(k)setTimeout(()=>{try{got(k,bgmMake(BGM_SR,k))}catch(_){return}here()},60)};
  try{const u=URL.createObjectURL(new Blob([`${bgmMake};for(const k of ${JSON.stringify(BGM_ALL)}){const d=bgmMake(${BGM_SR},k);postMessage([k,d],[d.buffer])}close()`],{type:'text/javascript'})),w=new Worker(u);w.onmessage=e=>{got(...e.data);if(!left().length)URL.revokeObjectURL(u)};w.onerror=e=>{e.preventDefault();w.terminate();here()}}catch(_){here()}}
 // いま流す曲：問屋や支度は「朝の問屋」、道中は「風の道」、ボス戦は「関所の主」。一時停止中も続け、結果の画面では流さない
-const bgmWant=()=>!BGM.on||document.hidden?'':mode=='title'?'asa':['play','level','offer','pause'].includes(mode)?G.fight?'nushi':'kaze':'';
+const bgmWant=()=>!BGM.on||document.hidden||adBusy?'':mode=='title'?'asa':['play','level','offer','pause'].includes(mode)?G.fight?'nushi':'kaze':'';
 function bgmStep(){const c=AU.c,k=bgmWant(),F=CFG.feel;if(!c||c.state!='running')return;const t=c.currentTime,id=run||G,fresh=BGM.id!=id; // id：今の配達、または勝ち抜き戦の1勝負
  if(BGM.now&&(BGM.now.k!=k||fresh&&k!='asa')){const{s,g,k:o,t0}=BGM.now;BGM.now=null;BGM.pos[o]=(t-t0)%s.buffer.duration;g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,F.bgmOut/4);s.stop(t+F.bgmOut*1.5)}
  if(fresh||mode=='title'||mode=='over'){BGM.id=id;BGM.pos={}} // 新しい配達や問屋では、曲の頭から
@@ -1002,16 +1012,16 @@ const MAIN=['shuriken','katana'],SWAP=Object.keys(UP).filter(k=>!MAIN.includes(k
 for(const k of OUGI){const o=ARTS[k];UP[k]={n:o.name,i:o.i,k:o.k,d:()=>o.note}}
 
 /* ---------- 所持金と道具（このブラウザの中に保存） ---------- */
-const SAVE={money:0,up:{},kit:'',cord:0,item:'',main:'shuriken',rec:[],sum:{},feat:{},swap:{},zoo:[],name:'',asked:0,runs:[],ok:true}; // main: 主の武器（'shuriken' か 'katana'） / rec: ステージごとの記録 / sum: 合計の記録 / feat: 達成した実績 / swap: 入れ替えたスキル（新しい技:外したスキル） / zoo: 倒した小判狸の数（ステージごと） / kit: いっしょに持つ武器（''なら主の武器だけ） / cord: 荷固めの紐 / item: 'herb' か 'scroll'
+const SAVE={money:0,up:{},kit:'',cord:0,item:'',main:'shuriken',rec:[],sum:{},feat:{},swap:{},zoo:[],name:'',asked:0,runs:[],ad:{d:'',n:0},ok:true}; // ad: 広告で文をもらった日と回数 / main: 主の武器（'shuriken' か 'katana'） / rec: ステージごとの記録 / sum: 合計の記録 / feat: 達成した実績 / swap: 入れ替えたスキル（新しい技:外したスキル） / zoo: 倒した小判狸の数（ステージごと） / kit: いっしょに持つ武器（''なら主の武器だけ） / cord: 荷固めの紐 / item: 'herb' か 'scroll'
 const PRICE=k=>(SHOP[k]||SECRET.items[k]||ARTS[k]).price,own=k=>SAVE.up[k]||0,cleared=i=>!!(SAVE.rec[i]&&SAVE.rec[i].win),gear=k=>SHOP[k].effect*own(k),yen=v=>v.toLocaleString('ja-JP')+'文',kits=()=>SHOP.bag.unlock.slice(0,own('bag'));
 // 名前：見えない文字を除き、前後の空白を取って、長さをそろえる
 const cleanName=v=>typeof v=='string'?[...v.normalize('NFC').replace(/[\p{C}\s]+/gu,' ').trim()].slice(0,NAME.max).join('').trim():'',esc=v=>v.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),myName=(v=SAVE.name)=>esc(v||NAME.none);
 function load(){try{const d=JSON.parse(localStorage.getItem('courier-save')||'{}'),n=(v,m)=>Number.isFinite(v)?clamp(Math.floor(v),0,m):0;SAVE.money=n(d.money,1e9);for(const k in SHOP)SAVE.up[k]=n(d.up&&d.up[k],SHOP[k].price.length);if(kits().includes(d.kit))SAVE.kit=d.kit;SAVE.cord=n(d.cord,1);if(d.item!='cord'&&Object.hasOwn(GOODS,d.item)&&onSale(d.item))SAVE.item=d.item;
  for(const k in{...SECRET.items,...ARTS})SAVE.up[k]=n(d.up&&d.up[k],1);for(const k in ARTS)if(ARTS[k].swap&&d.swap)pickSwap(k,d.swap[k],1);SAVE.zoo=STAGES.map((_,i)=>n(d.zoo&&d.zoo[i],1e9));if(d.main=='katana'&&own('katana'))SAVE.main='katana';
- if(Array.isArray(d.rec))SAVE.rec=STAGES.map((_,i)=>{const q=d.rec[i]||{},o={};for(const k of['run','win','pay','left','cargo'])o[k]=n(q[k],1e9);return o});for(const k of SUMS)SAVE.sum[k]=n(d.sum&&d.sum[k],1e9);for(const k in FEATS)if(d.feat&&d.feat[k])SAVE.feat[k]=1;SAVE.name=cleanName(d.name);SAVE.asked=d.asked?1:0;if(Array.isArray(d.runs))SAVE.runs=d.runs.filter(q=>q&&n(q.s,1e12)>0).map(q=>({s:n(q.s,1e12),n:n(q.n,1e6),lv:n(q.lv,1e6),name:cleanName(q.name),main:q.main=='katana'?'katana':'shuriken',at:String(q.at||'').replace(/[^\d/ :]/g,'').slice(0,16)})).sort((a,b)=>b.s-a.s).slice(0,RUN.keep)}catch(_){}}
+ if(Array.isArray(d.rec))SAVE.rec=STAGES.map((_,i)=>{const q=d.rec[i]||{},o={};for(const k of['run','win','pay','left','cargo'])o[k]=n(q[k],1e9);return o});for(const k of SUMS)SAVE.sum[k]=n(d.sum&&d.sum[k],1e9);for(const k in FEATS)if(d.feat&&d.feat[k])SAVE.feat[k]=1;SAVE.name=cleanName(d.name);SAVE.asked=d.asked?1:0;if(d.ad)SAVE.ad={d:String(d.ad.d||'').slice(0,10),n:n(d.ad.n,99)};if(Array.isArray(d.runs))SAVE.runs=d.runs.filter(q=>q&&n(q.s,1e12)>0).map(q=>({s:n(q.s,1e12),n:n(q.n,1e6),lv:n(q.lv,1e6),name:cleanName(q.name),main:q.main=='katana'?'katana':'shuriken',at:String(q.at||'').replace(/[^\d/ :]/g,'').slice(0,16)})).sort((a,b)=>b.s-a.s).slice(0,RUN.keep)}catch(_){}}
 const SUMS=['run','win','kill','earn','help','wall']; // 配達した回数・成功・倒した敵・稼いだ額・達成した依頼・倒した塗り壁
 let moved=0; // 引き継いだ直後は、前のデータで上書きしない
-function save(){if(moved)return;try{localStorage.setItem('courier-save',JSON.stringify({v:1,money:SAVE.money,up:SAVE.up,kit:SAVE.kit,cord:SAVE.cord,item:SAVE.item,main:SAVE.main,rec:SAVE.rec,sum:SAVE.sum,feat:SAVE.feat,swap:SAVE.swap,zoo:SAVE.zoo,name:SAVE.name,asked:SAVE.asked,runs:SAVE.runs}));SAVE.ok=true}catch(_){SAVE.ok=false}}
+function save(){if(moved)return;try{localStorage.setItem('courier-save',JSON.stringify({v:1,money:SAVE.money,up:SAVE.up,kit:SAVE.kit,cord:SAVE.cord,item:SAVE.item,main:SAVE.main,rec:SAVE.rec,sum:SAVE.sum,feat:SAVE.feat,swap:SAVE.swap,zoo:SAVE.zoo,name:SAVE.name,asked:SAVE.asked,runs:SAVE.runs,ad:SAVE.ad}));SAVE.ok=true}catch(_){SAVE.ok=false}}
 // 技：店に出ているか、スキルの入れ替え
 function onSale(k){const u=GOODS[k].unlock;return u===undefined||!!STAGES[u]}
 function pickSwap(k,out,quiet){if(!own(k)||out&&(!SWAP.includes(out)||Object.keys(ARTS).some(q=>q!=k&&SAVE.swap[q]==out)))return;if(out)SAVE.swap[k]=out;else delete SAVE.swap[k];if(!quiet)save()}
@@ -1453,7 +1463,7 @@ function update(dt){
  for(const f of fx){f.t-=dt;if(f.k=='p'){f.x+=f.vx*dt;f.y+=f.vy*dt}else if(f.k=='n')f.y-=38*dt}
  fx=fx.filter(f=>f.t>0);
 
- if(P.hp<=0)return run?runOver():finish(0,'体力がなくなった');
+ if(P.hp<=0)return run?runOver():canRevive()?down():finish(0,'体力がなくなった');
  if(G.beaten&&along(P)>G.goal-46&&Math.abs(lateral(P))<90)return finish(1);
  if(G.t<=0){G.t=0;return finish(0,'時間切れ')}
  // 地形が変わったら知らせる
@@ -1977,8 +1987,23 @@ function runHud(){const r=run,left=r.ph=='mob'?r.q.length+E.length:0,best=runBes
  txt('tmL','勝ち抜き');txt('tmT',Math.max(1,r.n)+'番');$('time').className='';fill('xpB',P.xp/need(P.lv));txt('lvT','Lv '+P.lv);txt('xpT',`次まで ${need(P.lv)-P.xp}`);
  if(T)$('arrow').style.transform=`rotate(${Math.atan2(T.x-P.x,P.y-T.y)}rad)`;txt('goT',`得点 ${r.score.toLocaleString('ja-JP')}`);const j=$('judge'),over=r.score>best;txt('judge',!best?'初挑戦':over?'記録更新中！':`最高 ${best.toLocaleString('ja-JP')}`);j.className=best&&over?'ok':'';
  $('task').hidden=true;$('bossbar').hidden=!G.fight;const hb=$('bossbar').hidden?$('xp'):$('bossbar');hudBottom=hb.getBoundingClientRect().bottom/S;if(G.fight){fill('bsB',B.hp/B.mhp);txt('bsN',CFG.boss.name);txt('bsT',pct(Math.max(0,B.hp)/B.mhp))}}
-function show(html){joy.on=joy.x=joy.y=0;for(const k in keys)keys[k]=0;$('pn').innerHTML=html;$('pn').scrollTop=0;$('ov').className='on'}
-const hide=()=>{$('ov').className=''};
+function show(html){joy.on=joy.x=joy.y=0;for(const k in keys)keys[k]=0;$('pn').innerHTML=html;$('pn').scrollTop=0;$('ov').className='on';adBanner()}
+const hide=()=>{$('ov').className='';adBanner()};
+// 細い広告：問屋や結果の画面だけに出す（配達中は指が当たるので出さない）
+function adBanner(){const on=ADS.mode!='off'&&(mode=='title'||mode=='over');$('game').classList.toggle('ads',on);if(on&&!$('ad').firstChild)$('ad').innerHTML='<i></i><span>（見本）ここに広告が出ます<small>広告主の名前</small></span><small>広告</small>'}
+// 動画広告：最後まで見たら done(1)、途中でやめたら done(0)
+let adBusy=0;
+function adShow(done){if(adBusy)return;adBusy=1;bgmStep();let n=ADS.wait;const a=document.createElement('div'),end=v=>{clearInterval(t);a.remove();adBusy=0;bgmStep();done(v)};a.id='adv';a.setAttribute('role','dialog');a.setAttribute('aria-label','広告');
+ a.innerHTML='<b>（見本）動画広告</b><span id="advT"></span><button class="sub" id="advX"></button>';$('game').append(a);const draw=()=>{$('advT').textContent=n>0?`あと${n}秒`:'見終わりました';$('advX').textContent=n>0?'途中でやめる（何ももらえません）':'閉じて受け取る'},t=setInterval(()=>{if(document.hidden||n<=0)return;n--;draw()},1000);draw();$('advX').onclick=()=>{snd('tap');end(n<=0?1:0)};$('advX').focus({preventScroll:true})}
+// 広告を見て文をもらう
+const adDay=()=>{const d=new Date;return`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`},adLeft=()=>SAVE.ad.d==adDay()?Math.max(0,ADS.coin.day-SAVE.ad.n):ADS.coin.day,adClears=()=>STAGES.filter((_,i)=>cleared(i)).length;
+function adCoin(){const n=adClears(),l=adLeft();return ADS.mode=='off'||!n?'':`<button class="sub" id="adc" ${l?'':'aria-disabled="true"'}>広告を見て文をもらう<small>${l?`+${yen(n*ADS.coin.per)}（${n}ステージ分）・今日あと${l}回`:'今日の分は終わりました。また明日'}</small></button>`}
+function adCoinGo(after){if(!adLeft())return snd('tap');snd('tap');adShow(ok=>{if(!ok||!adLeft())return;SAVE.ad={d:adDay(),n:ADS.coin.day-adLeft()+1};SAVE.money+=adClears()*ADS.coin.per;save();snd('take');after()})}
+// 力尽きたとき：1回の配達で1度だけ、広告を見て復活できる（時間切れと勝ち抜き戦は対象外）
+const canRevive=()=>ADS.mode!='off'&&!run&&!G.revived&&cargoP()>0&&G.t>=ADS.revive.left;
+function down(){mode='down';hud();show(`<h2>力尽きた…</h2><p>荷物はまだ残っています（${cargoP()}%）。</p><p class="keep"><b>復活しても、<br>制限時間は変わりません</b><br>残り <strong>${mmss(G.t)}</strong> のまま続きから</p><button class="main" id="rv">広告を見て復活する<small>体力${ADS.revive.hp*100}%から・この配達で1回だけ</small></button><button class="sub" id="gv">あきらめて結果を見る</button>`);
+ $('rv').onclick=()=>{snd('tap');adShow(ok=>{if(ok)revive()})};$('gv').onclick=()=>finish(0,'体力がなくなった')}
+function revive(){const o=ADS.revive;G.revived=1;P.hp=Math.ceil(P.mhp*o.hp);P.inv=o.safe;foes=[];rain=[];for(const e of E){const d=hyp(e.x-P.x,e.y-P.y)||1;if(d<o.push){e.x=P.x+(e.x-P.x)/d*o.push;e.y=P.y+(e.y-P.y)/d*o.push}}for(const q of[60,130,210])ring(P.x,P.y,q,'#fff3d2',.3+q/400);mode='play';hide();hud();snd('level');say('復活！ 制限時間はそのまま',2,'#ffd95a')}
 const KAN='一二三四五六七八九';
 // 飛脚問屋（ホーム画面）
 const purse=()=>`<div class="purse">所持金<b>${yen(SAVE.money)}</b></div>`;
@@ -2098,14 +2123,14 @@ function shop(){
  const art=([k,o])=>{if(!open(k))return lock(k,o);const need=o.of?`<br>${UP[o.of].n}と${UP[o.by].n}の合計Lv${COMMON.ougi.ready}で選べる${dropped(o.by)||dropped(o.of)?`<b class="late">（今は「${UP[dropped(o.by)?o.by:o.of].n}」を外している）</b>`:''}`:'';
   return row(k,o,'',o.note+need,own(k)?'所持':yen(o.price[0]),!own(k)&&SAVE.money>=o.price[0])+(o.swap&&own(k)?`<p class="pick">「${o.name}」と入れ替えるスキル</p><div class="chips">${['',...SWAP].map(q=>{const used=q&&dropped(q)&&SAVE.swap[k]!=q;return`<button id="sw-${k}-${q||'none'}" aria-pressed="${(SAVE.swap[k]||'')==q}" ${used?'aria-disabled="true"':''}>${q?UP[q].n:'使わない'}</button>`}).join('')}</div>`:'')};
  const arts=()=>Object.entries(ARTS).filter(([,o])=>!o.of).map(art).join('')+`<p class="pick">奥義の巻物</p>`+Object.entries(ARTS).filter(([,o])=>o.of).map(art).join('')+`<p class="note">両方を覚えていて、レベルの合計が${COMMON.ougi.ready}以上になると、レベルアップの選択肢に奥義が出ます。</p>`;
- show(`<div class="tabs t4">${[['gear','道具'],['goods','消耗品'],['secret','秘蔵の品'],['arts','技']].map(([k,n])=>`<button id="tab-${k}" aria-pressed="${k==shopTab}">${n}</button>`).join('')}</div>${purse()}${{gear:gears,goods,secret,arts}[shopTab]()}<button class="sub" id="back">問屋に戻る</button>`);
+ show(`<div class="tabs t4">${[['gear','道具'],['goods','消耗品'],['secret','秘蔵の品'],['arts','技']].map(([k,n])=>`<button id="tab-${k}" aria-pressed="${k==shopTab}">${n}</button>`).join('')}</div>${purse()}${adCoin()}${{gear:gears,goods,secret,arts}[shopTab]()}<button class="sub" id="back">問屋に戻る</button>`);
  const redo=id=>{const y=$('pn').scrollTop;shop();$('pn').scrollTop=y;$(id).focus({preventScroll:true})};
  for(const k of['gear','goods','secret','arts'])$('tab-'+k).onclick=()=>{shopTab=k;snd('tap');shop();$('tab-'+k).focus({preventScroll:true})};
  for(const k in{gear:SHOP,goods:GOODS,secret:SECRET.items,arts:ARTS}[shopTab])if($('buy-'+k))$('buy-'+k).onclick=()=>{if((shopTab=='goods'?buyGood:buy)(k)){redo('buy-'+k);snd('take')}else snd('tap')};
  if(shopTab=='secret'&&cleared(SECRET.unlockStage))mainPick(redo);
  if(shopTab=='arts')for(const k in ARTS)if(ARTS[k].swap&&own(k))for(const q of['',...SWAP]){const id=`sw-${k}-${q||'none'}`;$(id).onclick=()=>{if($(id).getAttribute('aria-disabled'))return snd('tap');pickSwap(k,q);redo(id);snd('pick')}}
  if(shopTab=='gear'&&own('bag'))for(const k of['',...kits()]){const id='kit-'+(k||'none');$(id).onclick=()=>{pickKit(k);redo(id);snd('pick')}}
- $('back').onclick=()=>{snd('tap');home()}}
+ if($('adc'))$('adc').onclick=()=>adCoinGo(()=>redo('adc'));$('back').onclick=()=>{snd('tap');home()}}
 // 戦績・実績
 let logTab='rec';
 function records(){
