@@ -67,6 +67,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(12,18,28,.72)}
 #ov.on{display:flex}
 #pn .keep{margin:12px 0 0;padding:10px 8px;border-radius:9px;background:#fffaf0;border:2px solid var(--gold);font-size:14px;line-height:1.6}.keep strong{font-size:19px;color:var(--red);font-variant-numeric:tabular-nums}.main small{display:block;font-size:12px;font-weight:400}
+.adm{width:1.7em;height:1.2em;margin-right:.45em;vertical-align:-.22em}
 #ad{display:none;position:absolute;z-index:3;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 50px);padding:env(safe-area-inset-top,0px) 12px 0;background:#fff;color:#1b2536;font-size:13px;line-height:1.35}
 .ads #ad{display:flex;align-items:center;gap:10px}.ads #ov{padding-top:calc(env(safe-area-inset-top,0px) + 60px)}#ad i{width:34px;height:34px;border-radius:6px;background:#9fb4cc}#ad span{flex:1;font-weight:700}#ad small{display:block;font-size:11px;font-weight:400;color:#5d6470}
 @media(max-height:700px){.ads #pn:has(#shop){padding:12px 16px}.ads #pn:has(#shop) h1{font-size:24px}.ads #shop{width:80%;margin:6px auto 0}}@media(max-height:600px){.ads #ov{padding-bottom:8px;padding-top:calc(env(safe-area-inset-top,0px) + 56px)}.ads #shop{width:64%;margin-top:4px}.ads #pn:has(#shop) .sub{min-height:40px;margin-top:6px}.ads #pn:has(#shop) .who canvas{width:35px;height:45px}}
@@ -1995,13 +1996,15 @@ function adBanner(){const on=ADS.mode!='off'&&(mode=='title'||mode=='over');$('g
 let adBusy=0;
 function adShow(done){if(adBusy)return;adBusy=1;bgmStep();let n=ADS.wait;const a=document.createElement('div'),end=v=>{clearInterval(t);a.remove();adBusy=0;bgmStep();done(v)};a.id='adv';a.setAttribute('role','dialog');a.setAttribute('aria-label','広告');
  a.innerHTML='<b>（見本）動画広告</b><span id="advT"></span><button class="sub" id="advX"></button>';$('game').append(a);const draw=()=>{$('advT').textContent=n>0?`あと${n}秒`:'見終わりました';$('advX').textContent=n>0?'途中でやめる（何ももらえません）':'閉じて受け取る'},t=setInterval(()=>{if(document.hidden||n<=0)return;n--;draw()},1000);draw();$('advX').onclick=()=>{snd('tap');end(n<=0?1:0)};$('advX').focus({preventScroll:true})}
+// 動画広告を見るボタンに付ける印
+const AD_MARK='<svg class="adm" viewBox="0 0 28 20" aria-hidden="true"><rect x="1" y="1" width="26" height="18" rx="5" fill="#1b2536" stroke="#fffaf0" stroke-width="2"/><path d="M11 5.5v9l8-4.5Z" fill="#fffaf0"/></svg>';
 // 広告を見て文をもらう
 const adDay=()=>{const d=new Date;return`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`},adLeft=()=>SAVE.ad.d==adDay()?Math.max(0,ADS.coin.day-SAVE.ad.n):ADS.coin.day,adClears=()=>STAGES.filter((_,i)=>cleared(i)).length;
-function adCoin(){const n=adClears(),l=adLeft();return ADS.mode=='off'||!n?'':`<button class="sub" id="adc" ${l?'':'aria-disabled="true"'}>広告を見て文をもらう<small>${l?`+${yen(n*ADS.coin.per)}（${n}ステージ分）・今日あと${l}回`:'今日の分は終わりました。また明日'}</small></button>`}
+function adCoin(){const n=adClears(),l=adLeft();return ADS.mode=='off'||!n?'':`<button class="sub" id="adc" ${l?'':'aria-disabled="true"'}>${AD_MARK}広告を見て文をもらう<small>${l?`+${yen(n*ADS.coin.per)}（${n}ステージ分）・今日あと${l}回`:'今日の分は終わりました。また明日'}</small></button>`}
 function adCoinGo(after){if(!adLeft())return snd('tap');snd('tap');adShow(ok=>{if(!ok||!adLeft())return;SAVE.ad={d:adDay(),n:ADS.coin.day-adLeft()+1};SAVE.money+=adClears()*ADS.coin.per;save();snd('take');after()})}
 // 力尽きたとき：1回の配達で1度だけ、広告を見て復活できる（時間切れと勝ち抜き戦は対象外）
 const canRevive=()=>ADS.mode!='off'&&!run&&!G.revived&&cargoP()>0&&G.t>=ADS.revive.left;
-function down(){mode='down';hud();show(`<h2>力尽きた…</h2><p>荷物はまだ残っています（${cargoP()}%）。</p><p class="keep"><b>復活しても、<br>制限時間は変わりません</b><br>残り <strong>${mmss(G.t)}</strong> のまま続きから</p><button class="main" id="rv">広告を見て復活する<small>体力${ADS.revive.hp*100}%から・この配達で1回だけ</small></button><button class="sub" id="gv">あきらめて結果を見る</button>`);
+function down(){mode='down';hud();show(`<h2>力尽きた…</h2><p>荷物はまだ残っています（${cargoP()}%）。</p><p class="keep"><b>復活しても、<br>制限時間は変わりません</b><br>残り <strong>${mmss(G.t)}</strong> のまま続きから</p><button class="main" id="rv">${AD_MARK}広告を見て復活する<small>体力${ADS.revive.hp*100}%から・この配達で1回だけ</small></button><button class="sub" id="gv">あきらめて結果を見る</button>`);
  $('rv').onclick=()=>{snd('tap');adShow(ok=>{if(ok)revive()})};$('gv').onclick=()=>finish(0,'体力がなくなった')}
 function revive(){const o=ADS.revive;G.revived=1;P.hp=Math.ceil(P.mhp*o.hp);P.inv=o.safe;foes=[];rain=[];for(const e of E){const d=hyp(e.x-P.x,e.y-P.y)||1;if(d<o.push){e.x=P.x+(e.x-P.x)/d*o.push;e.y=P.y+(e.y-P.y)/d*o.push}}for(const q of[60,130,210])ring(P.x,P.y,q,'#fff3d2',.3+q/400);mode='play';hide();hud();snd('level');say('復活！ 制限時間はそのまま',2,'#ffd95a')}
 const KAN='一二三四五六七八九';
